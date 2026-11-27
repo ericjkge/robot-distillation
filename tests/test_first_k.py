@@ -28,23 +28,25 @@ def test_the_first_valid_sample_wins_and_the_rest_are_aborted():
     async def abort(i):
         aborted.append(i)
 
-    winner, output, valid = run(race([after(0.05, "slow"), after(0.01, "fast"), after(0.1, "slower")], truthy, abort))
-    assert (winner, output, valid) == (1, "fast", 1)
+    winner, output, valid, others = run(
+        race([after(0.05, "slow"), after(0.01, "fast"), after(0.1, "slower")], truthy, abort)
+    )
+    assert (winner, output, valid, others) == (1, "fast", 1, ["slow", "slower"])
     assert sorted(aborted) == [0, 2]
 
 
 def test_an_invalid_first_finisher_is_skipped():
-    winner, output, _ = run(race([after(0.01, ""), after(0.03, "ok")], truthy, lambda i: asyncio.sleep(0)))
+    winner, output, _, _ = run(race([after(0.01, ""), after(0.03, "ok")], truthy, lambda i: asyncio.sleep(0)))
     assert (winner, output) == (1, "ok")
 
 
 def test_with_no_valid_sample_the_first_to_finish_is_returned():
-    winner, output, valid = run(race([after(0.03, ""), after(0.01, None)], truthy, lambda i: asyncio.sleep(0)))
+    winner, output, valid, _ = run(race([after(0.03, ""), after(0.01, None)], truthy, lambda i: asyncio.sleep(0)))
     assert (winner, output, valid) == (1, None, 0)
 
 
 def test_simultaneous_finishers_break_ties_by_index():
-    winner, _, _ = run(race([after(0, "a"), after(0, "b")], truthy, lambda i: asyncio.sleep(0)))
+    winner, _, _, _ = run(race([after(0, "a"), after(0, "b")], truthy, lambda i: asyncio.sleep(0)))
     assert winner == 0
 
 
@@ -72,7 +74,7 @@ class FakeServer:
         self._events[request_id] = event = asyncio.Event()
         try:
             await asyncio.wait_for(event.wait(), self.delays[n])
-            return SimpleNamespace(token_ids=[], stop_reason="aborted", extra_fields={})
+            return SimpleNamespace(token_ids=self.tokens[n][:1], stop_reason="aborted", extra_fields={})
         except asyncio.TimeoutError:
             return SimpleNamespace(token_ids=self.tokens[n], stop_reason="completed", extra_fields={"global_steps": 3})
 
@@ -124,6 +126,7 @@ def test_client_keeps_the_first_sample_with_an_action_and_aborts_the_other(tmp_p
     assert all(call["image_data"] == ["img"] and "mm_processor_output" not in call for call in server.calls)
     line = json.loads(log.read_text())
     assert (line["k"], line["winner"], line["tokens"], line["valid"]) == (2, 1, 3, 1)
+    assert (line["others"], line["others_aborted"]) == ([1], [True])  # the loser's tokens at its abort
 
 
 def test_client_skips_a_first_finisher_without_an_action():

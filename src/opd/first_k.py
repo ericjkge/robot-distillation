@@ -32,20 +32,23 @@ def first_k() -> int:
 
 async def race(
     samples: list[Awaitable[Any]], is_valid: Callable[[Any], Awaitable[bool]], abort: Callable[[int], Awaitable[None]]
-) -> tuple[int, Any, int]:
-    """Runs the samples concurrently and returns (index, output, valid count among the finished) of the first that
-    finishes with is_valid(output); abort(i) is awaited for every sample still running then. With no valid sample, the
-    first to finish is returned (the caller's parse then ends the episode as it would with k = 1)."""
+) -> tuple[int, Any, int, list[Any]]:
+    """Runs the samples concurrently and returns (index, output, valid count among the finished, the other samples'
+    outputs) of the first that finishes with is_valid(output); abort(i) is awaited for every sample still running then,
+    and its output is the aborted one (the tokens it had generated). With no valid sample, the first to finish is
+    returned (the caller's parse then ends the episode as it would with k = 1)."""
     tasks = [asyncio.ensure_future(sample) for sample in samples]
     index = {task: i for i, task in enumerate(tasks)}
     pending, first, valid = set(tasks), None, 0
     winner = None
+    outputs: dict[int, Any] = {}
     try:
         while pending and winner is None:
             done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
             # several may finish in one wakeup: the lowest index breaks the tie, deterministically
             for task in sorted(done, key=index.__getitem__):
                 output = task.result()
+                outputs[index[task]] = output
                 first = first or (index[task], output)
                 if await is_valid(output):
                     valid += 1
@@ -55,9 +58,12 @@ async def race(
         if pending:
             await asyncio.gather(*(abort(index[task]) for task in pending), return_exceptions=True)
             # drain: an aborted request returns (an aborted output) once its server has dropped it
-            await asyncio.gather(*pending, return_exceptions=True)
+            drained = await asyncio.gather(*pending, return_exceptions=True)
+            for task, output in zip(pending, drained, strict=True):
+                if not isinstance(output, BaseException):
+                    outputs[index[task]] = output
     i, output = winner or first
-    return i, output, valid
+    return i, output, valid, [outputs[j] for j in sorted(outputs) if j != i]
 
 
 class FirstOfKClient:
@@ -137,7 +143,7 @@ class FirstOfKClient:
                     output.token_ids
                 )
 
-            winner, output, n_valid = await race(samples, valid, abort)
+            winner, output, n_valid, others = await race(samples, valid, abort)
         finally:
             for server_id, _ in acquired:
                 self.inner._release_server(server_id, request_id=request_id)
@@ -151,6 +157,9 @@ class FirstOfKClient:
                 "winner": winner,
                 "tokens": len(output.token_ids),
                 "valid": n_valid,
+                # the other samples' lengths: aborted ones at their abort, a lower bound on their full length
+                "others": [len(getattr(o, "token_ids", []) or []) for o in others],
+                "others_aborted": [getattr(o, "stop_reason", None) in ("aborted", "abort") for o in others],
                 "seconds": round(time.monotonic() - start, 2),
             }
             with open(self.log_path, "a") as f:
