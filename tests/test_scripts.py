@@ -94,10 +94,14 @@ def test_collect_swaps_in_the_first_of_k_loop_only_with_first_k(run_step):
     _, args = run_step("collect.sh", **STEPS["collect.sh"])
     assert value(args, "actor_rollout_ref.rollout.agent.agent_loop_config_path").endswith("pear/agent_loop/config.yaml")
     assert "ray_kwargs.ray_init.runtime_env.env_vars.OPD_FIRST_K" not in map(key, args)
+    assert "opd.vllm_abort" not in value(args, "ray_kwargs.ray_init.runtime_env.env_vars.VERL_USE_EXTERNAL_MODULES")
     _, args = run_step("collect.sh", FIRST_K=2, **STEPS["collect.sh"])
     path = Path(value(args, "actor_rollout_ref.rollout.agent.agent_loop_config_path"))
     assert path == ROOT / "configs" / "agent_loop" / "first_k.yaml" and path.is_file()
     assert value(args, "ray_kwargs.ray_init.runtime_env.env_vars.OPD_FIRST_K") == "'2'"
+    # the abort fix, in every process, after PEAR's modules
+    modules = value(args, "ray_kwargs.ray_init.runtime_env.env_vars.VERL_USE_EXTERNAL_MODULES").strip("'").split(",")
+    assert modules[0] == "pear.rollout.server" and modules[-1] == "opd.vllm_abort"
 
 
 def test_user_overrides_replace_the_hardware_profile(run_step):
