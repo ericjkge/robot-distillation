@@ -52,6 +52,8 @@ The 4B student is not run (human, Nov 23).
 
 **15:03 Nov 28, SFT done** (61065444 COMPLETED 0:0): stage 2 ran 25 steps (loss 0.60 at step 1, 0.54 at step 13; peak 33 GB per GPU, host about 385 GB). `sft.final`: `runs/sft-bf9b274/Qwen3.5-9B-final/ckpt/global_step_25/huggingface`; on the Hub at 15:10 (revision a6fbd17; safetensors SHA-256 equal to the local files). OPD on O2: `gpu` copies held by the GPU-minute cap, `gpu_quad` estimates Dec 3.
 
+**15:40 Nov 28, full SFT evaluation** (the human: a full eval of the SFT checkpoint before the presentation). LIBERO's 2,000 episodes by PEAR's protocol (`eval/run.sbatch`, xhigh, 256k tokens), as 4 shards of every 4th episode, each an unbiased quarter: 61095373, 61095374, 61095376, 61095381 (`-p gpu_quad`, gpu:l40s:2, 3 d, 12 CPUs, 128G; NAME `sft-9b-bf9b274`, code `885f8b4`, main with both verl patches, checked). Fresh 1–2 GPU jobs estimate Nov 30 afternoon on every partition, so this is the O2 backup; the teammate's GPUs are the route before the presentation.
+
 **Bonus eval** (the human, Nov 28; later, not before Nov 30): general capability with PEAR's own recipe, main 39c77b0 `scripts/eval_general.sh` (nine EvalScope benchmarks, PEAR's sampling, repeats and budgets, each model's own chat template); `tests/test_eval_general.py` checks it starts exactly what PEAR's recipe starts (a changed server setting fails it). Its environment (`install.sh evalscope`) is not installed yet.
 
 **OPD configuration** (9B from the SFT checkpoint; `opd/run.sbatch`, composed on CPU Nov 27 18:55; main 4e259bc has the same defaults)
