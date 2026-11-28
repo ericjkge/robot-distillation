@@ -182,3 +182,23 @@ def test_student_eval_differs_from_the_teachers_only_in_model(run_step, gpu):
         "chat_template_file",
     }, sorted(differ)
     assert student["chat_template_file"].endswith("Qwen3.8-27B-PEAR-LIBERO_only/chat_template.jinja")
+
+
+def test_accuracy_runs_size_only_their_resources(run_step):
+    """An accuracy run may fit its concurrency to its machines (episodes at once per replica, the data queue's storage
+    units): that changes those keys alone, none of the protocol's."""
+    _, default = run_step("eval.sh", GPU="generic", **STUDENT, **CLUSTER)
+    _, sized = run_step(
+        "eval.sh",
+        ["transfer_queue.backend.SimpleStorage.num_data_storage_units=2"],
+        GPU="generic",
+        SESSIONS_PER_REPLICA=8,
+        **STUDENT,
+        **CLUSTER,
+    )
+    default, sized = comparable(compose_step("eval.sh", default)), comparable(compose_step("eval.sh", sized))
+    differ = {k for k in set(default) | set(sized) if default.get(k) != sized.get(k)}
+    assert differ == {
+        "run_sizes.sessions_per_replica",
+        "transfer_queue.backend.SimpleStorage.num_data_storage_units",
+    }, sorted(differ)

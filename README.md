@@ -96,9 +96,19 @@ TRAINER_GPUS=4 ROLLOUT_GPUS=2 TEACHER_GPUS=2 MODEL_FILE=configs/models/qwen3_5_9
 sbatch --nodes=3 --export=ALL,ROLES="trainer rollout teacher",MODEL_FILE=configs/models/qwen3_5_9b.sh,\
 MODEL=<SFT checkpoint>,TEACHER=$M/Qwen3.8-27B-PEAR-LIBERO_only,RUN=$R/opd-9b scripts/run.sh scripts/distill.sh
 
-# 4. evaluation: BENCH=libero (default), libero_pro or libero_plus
-MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=<model> RUN=$R/eval-9b bash scripts/run.sh scripts/eval.sh
+# 4. evaluation, in two steps (below): BENCH=libero (default), libero_pro or libero_plus
+MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=<model> RUN=$R/accuracy-9b bash scripts/run.sh scripts/eval.sh
+SESSIONS_PER_REPLICA=4 EPISODES=<speed sample> MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=<model> RUN=$R/speed-9b \
+  bash scripts/run.sh scripts/eval.sh
 ```
+
+Evaluation measures accuracy and speed in separate runs, as PEAR reports them:
+
+- **Accuracy** (success rates, tokens per episode) on any GPUs. A run may fit `SESSIONS_PER_REPLICA` (episodes at once
+  per replica; 8 keeps the 9B's contexts in a 48 GB GPU) and the storage units to its machines;
+  `tests/test_eval_protocol.py` checks that these change no key of the protocol.
+- **Speed** (time per episode) on one GPU type, with the same `SESSIONS_PER_REPLICA` and the same episodes for every
+  model, e.g. one shard of the set. Times compare only between such runs.
 
 Our SFT checkpoints are on the Hub (`hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir <dir>`).
 Distillation checkpoints every update and resumes from the latest when restarted with the same `RUN`. Keep the
@@ -113,8 +123,8 @@ Evaluation writes per-episode records to `$RUN/val_dumps/eval_<step>.jsonl` and 
 - **Comparing models** (success rate ± SE, time and reasoning tokens per episode):
 
 ```bash
-python -m opd.report summary $R/eval-9b --tokenizer $M/Qwen3.5-9B [--vs $R/eval-sft-9b]
-python -m opd.report plot $R/plots $R/eval-9b $R/eval-sft-9b   # needs matplotlib
+python -m opd.report summary $R/accuracy-9b --tokenizer $M/Qwen3.5-9B [--vs $R/accuracy-sft-9b]
+python -m opd.report plot $R/plots $R/speed-9b $R/speed-sft-9b   # needs matplotlib
 ```
 
 **Bonus: general capability.** `scripts/eval_general.sh` runs PEAR's general-capability evaluation unchanged (nine
