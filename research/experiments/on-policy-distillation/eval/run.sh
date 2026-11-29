@@ -54,6 +54,8 @@ fi
 start=$SECONDS
 # Ray reserves 2 CPUs per GPU for the replicas' placement groups; 4 simulators, 2 storage units and the queue's
 # controller take the rest
+# one machine: Ray starts here, not through srun, whose CPU binding O2 refuses for this step (61099506)
+unset SLURM_JOB_NODELIST
 SESSIONS_PER_REPLICA=$SESSIONS LIBERO_SERVERS=4 BENCH=$BENCH EPISODES=$RUN/episodes.json \
   MODEL_FILE=$MODEL_FILE MODEL=$MODEL \
   bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2
