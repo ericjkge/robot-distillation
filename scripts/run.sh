@@ -36,7 +36,9 @@ fi
 # the exit stops: this cluster's processes only, not another job's on the same machine
 NODE_PIDS=()
 start_node() {
-  if [ -n "${SLURM_JOB_NODELIST:-}" ]; then
+  # srun reaches the other machines of an allocation; on one machine, the node starts here (an srun step can be refused
+  # its CPU binding inside a small allocation: "Unable to satisfy cpu bind request")
+  if [ "${#NODES[@]}" -gt 1 ]; then
     setsid srun --nodes=1 --ntasks=1 --overlap -w "${NODES[$1]}" bash "$SCRIPTS/ray_node.sh" "${ROLE_LIST[$1]}" "${2:-}" &
   else
     setsid bash "$SCRIPTS/ray_node.sh" "${ROLE_LIST[$1]}" "${2:-}" &
