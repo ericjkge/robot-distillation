@@ -1,0 +1,43 @@
+#!/bin/bash
+# eval/run.sh's end: the job keeps its GPU for another shard of the same set (a GPU given back may not come back for
+# days): the first shard not done and not running, one that a job left part-way (a time limit) before a fresh one, until
+# none is left. $SET/claims/<i> holds the id of the job that runs shard i.
+set -euo pipefail
+OUT=/n/scratch/users/e/edk005/vla/on-policy-distillation
+HERE=/n/data1/hms/dbmi/zitnik/lab/users/edk005/robot-distillation/.wt/on-policy-distillation/research/experiments/on-policy-distillation/eval
+BENCH=${BENCH:-libero}
+n=${SHARD#*/}
+SET=$OUT/runs/$KIND-${CODE_SHA:0:7}/$BENCH/$NAME
+CODE=$OUT/code/$CODE_SHA
+if [ "$BENCH" = libero ]; then
+  EPISODES=${EPISODES:-$CODE/third_party/pear/pear/envs/libero/configs/libero_all.json}
+else
+  EPISODES=${EPISODES:-$CODE/third_party/pear/pear/envs/$BENCH/configs/all.json}
+fi
+declare -F running > /dev/null || running() { squeue -h -j "$1" -t R 2> /dev/null | grep -q .; }
+left() {  # left <i>: the episodes of shard i not yet recorded (main's opd.episodes)
+  (cd "$CODE" && PYTHONPATH=src "$OUT/work/envs/verl/bin/python" -m opd.episodes "$EPISODES" "$SET/shard-$1-of-$n" \
+    --shard "$1/$n")
+}
+mkdir -p "$SET/claims"
+exec 8> "$SET/claims/.lock"
+flock 8
+next=
+for pass in stopped fresh; do
+  for ((i = 0; i < n; i++)); do
+    claim=$SET/claims/$i
+    if [ -e "$claim" ]; then
+      if [ "$pass" != stopped ] || running "$(cat "$claim")"; then continue; fi
+    else
+      [ "$pass" = fresh ] || continue
+    fi
+    [ -n "$(left "$i")" ] || continue
+    next=$i
+    break 2
+  done
+done
+[ -n "$next" ] || { echo "relay: every shard is done or running"; exit 0; }
+echo "${SLURM_JOB_ID:?}" > "$SET/claims/$next"
+flock -u 8
+echo "relay: shard $next/$n"
+SHARD=$next/$n exec bash "$HERE/run.sh"

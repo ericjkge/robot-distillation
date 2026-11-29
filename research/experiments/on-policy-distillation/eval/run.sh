@@ -60,3 +60,5 @@ SESSIONS_PER_REPLICA=$SESSIONS LIBERO_SERVERS=4 BENCH=$BENCH EPISODES=$RUN/episo
   MODEL_FILE=$MODEL_FILE MODEL=$MODEL \
   bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2
 echo "$KIND $NAME $BENCH shard $SHARD: $((SECONDS - start)) s"
+# then another shard in this allocation (eval/relay.sh); appended only, so jobs running this file read it at their end
+exec bash /n/data1/hms/dbmi/zitnik/lab/users/edk005/robot-distillation/.wt/on-policy-distillation/research/experiments/on-policy-distillation/eval/relay.sh
