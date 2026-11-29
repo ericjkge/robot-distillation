@@ -1,0 +1,19 @@
+phase A: 51 rounds; aligned 45; thinking tokens mean 2561
+
+[xhigh] p_stop at the recorded </think>: median 1.000
+  tau   fires-before-end  tokens-cut  cut-share-from-longest-20%  median cut position (frac of round)
+  0.02              0.00        0.00                        0.00 nan
+  0.05              0.00        0.00                        0.00 nan
+  0.1               0.00        0.00                        0.00 nan
+  0.2               0.00        0.00                        0.00 nan
+  0.3               0.00        0.00                        0.00 nan
+  0.5               0.00        0.00                        0.00 nan
+
+[medium] p_stop at the recorded </think>: median 1.000
+  tau   fires-before-end  tokens-cut  cut-share-from-longest-20%  median cut position (frac of round)
+  0.02              0.00        0.00                        0.00 nan
+  0.05              0.00        0.00                        0.00 nan
+  0.1               0.00        0.00                        0.00 nan
+  0.2               0.00        0.00                        0.00 nan
+  0.3               0.00        0.00                        0.00 nan
+  0.5               0.00        0.00                        0.00 nan

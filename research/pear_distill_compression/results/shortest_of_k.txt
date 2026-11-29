@@ -1,0 +1,4 @@
+55 rounds with 4 parsed xhigh samples (sorted by length within round)
+tokens: shortest 892, mean 1546, longest 2463; shortest/mean = 0.58
+shortest - mean-of-4 error: +0.51 [-0.42, +1.60]
+shortest - longest error: +0.86 [-0.34, +2.20]

@@ -1,0 +1,23 @@
+{
+ "step": 0,
+ "episodes": 80,
+ "score": 0.75,
+ "by_data_source": {
+  "libero_10": {
+   "episodes": 20,
+   "score": 0.65
+  },
+  "libero_goal": {
+   "episodes": 20,
+   "score": 0.55
+  },
+  "libero_object": {
+   "episodes": 20,
+   "score": 0.95
+  },
+  "libero_spatial": {
+   "episodes": 20,
+   "score": 0.85
+  }
+ }
+}

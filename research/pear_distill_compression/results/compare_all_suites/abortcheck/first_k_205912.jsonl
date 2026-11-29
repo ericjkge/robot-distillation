@@ -1,0 +1,11 @@
+{"k": 2, "winner": 0, "tokens": 4868, "valid": 1, "others": [4869], "others_aborted": [true], "seconds": 86.48}
+{"k": 2, "winner": 1, "tokens": 461, "valid": 1, "others": [461], "others_aborted": [true], "seconds": 8.33}
+{"k": 2, "winner": 1, "tokens": 321, "valid": 1, "others": [321], "others_aborted": [true], "seconds": 5.82}
+{"k": 2, "winner": 0, "tokens": 145, "valid": 1, "others": [145], "others_aborted": [true], "seconds": 2.89}
+{"k": 2, "winner": 0, "tokens": 109, "valid": 1, "others": [109], "others_aborted": [true], "seconds": 2.31}
+{"k": 2, "winner": 0, "tokens": 302, "valid": 1, "others": [301], "others_aborted": [true], "seconds": 5.83}
+{"k": 2, "winner": 0, "tokens": 333, "valid": 1, "others": [332], "others_aborted": [true], "seconds": 6.51}
+{"k": 2, "winner": 1, "tokens": 225, "valid": 1, "others": [226], "others_aborted": [true], "seconds": 4.76}
+{"k": 2, "winner": 1, "tokens": 119, "valid": 1, "others": [120], "others_aborted": [true], "seconds": 2.52}
+{"k": 2, "winner": 1, "tokens": 378, "valid": 1, "others": [379], "others_aborted": [true], "seconds": 6.99}
+{"k": 2, "winner": 1, "tokens": 772, "valid": 1, "others": [772], "others_aborted": [true], "seconds": 14.07}
