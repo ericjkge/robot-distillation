@@ -5,7 +5,7 @@
 # weights take 23 GB; episodes at once change no key of the protocol). Records go to Google Drive, where O2 merges them;
 # PEAR's environments (~17 GB) are restored from Drive when saved there (goal9.sh did). Run all again after a
 # disconnect: a shard resumes from its recorded episodes.
-#   SHARDS="22 19 16 13" bash accuracy.sh
+#   SHARDS="23 19" bash accuracy.sh
 set -euo pipefail
 : "${SHARDS:?the shards of 24 to run, in order}"
 DRIVE=/content/drive/MyDrive/robot-distillation
@@ -54,6 +54,22 @@ if [ ! -f "$WORK_DIR/.ready" ]; then
   touch "$WORK_DIR/.ready"
 fi
 
+# the progress the notebook shows: episodes recorded and successes, this notebook's shards and every shard on Drive
+tally() {
+  python3 - "$SET" "$SHARDS" << 'PY'
+import json, sys
+from pathlib import Path
+root, mine = Path(sys.argv[1]), set(sys.argv[2].split())
+def count(dirs):
+    rows = [json.loads(l) for d in dirs for f in d.glob("attempt-*/val_dumps/*.jsonl") for l in f.read_text().splitlines() if l.strip()]
+    return len(rows), sum(r["score"] > 0 for r in rows)
+shards = sorted(root.glob("shard-*-of-24"))
+n, k = count([d for d in shards if d.name.split("-")[1] in mine])
+N, K = count(shards)
+print(f"this notebook: {n} episodes, {k} successes | Colab total: {N} episodes, {K} successes")
+PY
+}
+
 # simulators: one per CPU beyond Ray's 2, the queue's 3 and a spare, at most 16
 SERVERS=$(($(nproc) - 6 < 16 ? $(nproc) - 6 : 16))
 if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)" -lt 70000 ]; then
@@ -68,7 +84,9 @@ for i in $SHARDS; do
     "$SHARD_DIR" --shard "$i/24" > "$RUN/episodes.json"
   [ -s "$RUN/episodes.json" ] || { step "shard $i: done"; continue; }
   step "shard $i: $(grep -o '"trial_id"' "$RUN/episodes.json" | wc -l) episodes, ${SESSIONS_PER_REPLICA:-32} at once, $SERVERS simulators (log: $RUN/train.log)"
-  beat "$RUN/train.log"
+  [ -z "${BEAT:-}" ] || kill "$BEAT" 2> /dev/null || true
+  (while sleep 120; do echo ".. $(date +%H:%M) $(tally)"; done) &
+  BEAT=$!
   LIBERO_SERVERS=$SERVERS EPISODES=$RUN/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=$MODEL \
     bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2
   step "shard $i: $(cat "$SHARD_DIR"/attempt-*/val_dumps/*.jsonl 2> /dev/null | wc -l) episodes recorded"
