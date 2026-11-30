@@ -393,3 +393,48 @@ Collector: `collect_first2/` (copied from the scratchpad; tasks3_* is the curren
 waves of min(keep, 5*wave) per task so a stop leaves a balanced set; every successful episode's `.pt`, records and
 `index.jsonl` stream to the HF dataset every 10 min. Pods: one 1xH200 (school RunPod account, 1 high-performance
 GPU cap) and two 2xH200 (personal account). Live check: every turn raced with k=2, losers aborted.
+
+## First-of-2 SFT student (2026-11-29, done 13:32 UTC)
+
+`jenniepan/qwen3.5-9b-pear-libero-sft-first2` (private, fp32 HF, revision 7b0bc29; SHA-256 checked against the pod's
+file). Scripts: `sft_first2/` (`sft_staged.sh` stage 1, `sft_staged2.sh` stage 2, `final_set.py` from Eddy's branch).
+
+- Recipe = the k=1 baseline's (`eddykang06/qwen3.5-9b-pear-libero-sft`, his `sft/staged.sh` two-stage mode and
+  `sft/run.sbatch` overrides): Qwen3.5-9B at his revision, `configs/step/sft.yaml` (lr 1e-5 cosine, 5% warmup, batch 32),
+  `opd.sft`/`opd.sft_data` identical to his commit bf9b274, fused kernels, up to 25 episodes per task drawn with seed 0.
+  Differences: 2xH200 (Ulysses SP 2) instead of 4xL40S (SP 4), same global batch; `data.num_workers=2` (loading only).
+- Stage 1: 2 epochs (48 steps) on 783 episodes over 36 tasks (09:17 Hub snapshot), loss 0.86 at step 3 to 0.47 at 48.
+  Stage 2: 1 epoch (25 steps) on 804 files (783 once + 7 hard-task episodes that arrived since, x3), loss 0.49 -> 0.52.
+- Data gaps vs his set: libero_goal 3 has no episode (0/1 target); hard tasks thin (libero_spatial 9, goal 9, goal 5,
+  10/8 well under target); his set also lacked libero_10 3 and 9. Compare per task, or on the tasks both sets cover.
+- Run notes: the first stage-1 run (09:18-11:00) was lost: its final save died with the pod's 250 GB volume full (a
+  save is 75 GB: fp32 shards + fp32 HF model) and host memory at the 503 GB limit. Rerun with space freed and 2 loader
+  workers; stage 2 saved the HF model only. Cost of the loss about $18.
+- Not done: success-rate and token evaluation against the baseline (PEAR protocol), the comparison itself.
+
+## Student side-by-side quick evaluation (2026-11-29/30)
+
+Eddy's k=1 SFT student (`eddykang06/qwen3.5-9b-pear-libero-sft`) vs the first-of-2 SFT student
+(`jenniepan/qwen3.5-9b-pear-libero-sft-first2`), same recipe, on the same 80 LIBERO episodes (every task, initial
+states 0-1: the all-suite teacher comparison's set), Eddy's evaluation code (main 25ccc2c: PEAR's protocol, xhigh,
+256k-token budget), all 80 at once on one H200 each, identical settings. Scripts and data: `eval_quick/`; records on
+the Hub (private) `jenniepan/pear-libero-student-quick-eval`; figures `figures/4-6_*` (`make_eval_figures.py`).
+
+| | k=1 student | first-of-2 student |
+|---|---|---|
+| success | 40/80 | 41/80 (discordant 10 vs 11; hard tasks 0 vs 0) |
+| tokens/episode, 30 episodes both solved | | median ratio 0.70x, geo-mean 0.69x, fewer in 20/30 |
+| tokens/turn, 1,332 paired (episode, turn) | 4,448 | 2,819 (0.63x; 0.70x with the longest 5% capped; median 0.63x) |
+| turn 0 (identical input) | 3,038 | 3,066 (1.01x) |
+
+- Same success at ~0.7x reasoning: the first-of-2 student inherits about half of the teacher's per-turn saving
+  (teacher first-of-2: 0.79x at turn 0, ~0.5x after), none at turn 0. By suite per turn: Spatial 0.55, Object 0.46,
+  Long 0.49, Goal 1.09.
+- Failures run until the 256k-token budget is spent, so tokens/episode over all episodes measures failure, not
+  concision; compare on episodes both solved. The mean over solved episodes (0.59x) rests on one episode (108k vs
+  3.9k tokens; 0.80x without it): quote the median.
+- The hard-task data gap (first-of-2 set ~20 vs 44 hard episodes) does not drive the result: every discordant
+  episode is a non-hard task, where the training sets match (769 vs 775 episodes).
+- n = 80: success is "comparable", not a measured difference (about +/-10 points).
+- Run notes: RunPod containers see the host's 128-192 CPUs but cap threads (8,704 / 12,800); thread pools sized by
+  nproc crashed Ray at start ("pthread_create failed") on both pods: `quick_eval.sh` caps them (speed only).

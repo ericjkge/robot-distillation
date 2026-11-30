@@ -24,19 +24,50 @@ for dump in runs.glob("*/val_dumps/*.jsonl"):
         if int(env["trial_id"]) not in ran.setdefault(key, set()):
             ran[key].add(int(env["trial_id"]))
             kept[key] += (dump.parent.parent / "episodes" / f"{r['uid']}.pt").exists()
-if len(sys.argv) > 5 and Path(sys.argv[5]).exists():
-    for line in Path(sys.argv[5]).read_text().splitlines():
+INDEX = sys.argv[5] if len(sys.argv) > 5 else "/workspace/hub_index_auto.jsonl"
+if len(sys.argv) <= 5:  # no index given: fetch the Hub one, so other pods' trials of a task are not run again
+    try:
+        import urllib.request
+        req = urllib.request.Request("https://huggingface.co/datasets/jenniepan/qwen3.8-27b-pear-libero-rollouts-first2/"
+                                     "resolve/main/index.jsonl", headers={"Authorization": "Bearer " + Path(
+                                         "/workspace/hf_token").read_text().strip()})
+        Path(INDEX).write_bytes(urllib.request.urlopen(req, timeout=60).read())
+    except Exception as e:
+        print("hub index fetch failed:", e, file=sys.stderr)
+if Path(INDEX).exists():
+    for line in Path(INDEX).read_text().splitlines():
         x = json.loads(line)
         key = (x["suite"], x["task_id"])
         if x["source"].startswith("first2") and x["trial_id"] not in ran.setdefault(key, set()):
             ran[key].add(x["trial_id"])
             kept[key] += bool(x["success"])
-MIN_EPISODES = 48  # a run's sessions (2 replicas x 8) twice over: a smaller wave pulls in the next waves' targets
+try:  # a run's sessions (8 per GPU replica) six times over: a smaller wave pulls in the next waves' targets, so the
+    # stragglers that end a run (failures run to the turn limit) are a small share of it
+    import subprocess
+    GPUS = max(1, len(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.split("\n")) - 1)
+except Exception:
+    GPUS = 1
+MIN_EPISODES = 48 * GPUS
+# the tasks the teacher fails at least half the time on Eddy's run (his successes / runs): costly per kept episode, so
+# planned only once every other task of the pod is done
+HARD = {("libero_spatial", 9), ("libero_goal", 3), ("libero_goal", 5), ("libero_goal", 9), ("libero_10", 5),
+        ("libero_10", 8)}
+
+
+def finished(suite, task, keep, trials):
+    return kept[(suite, task)] >= keep or not [t for t in trials if t not in ran.get((suite, task), set())]
+
+
+easy_left = any(not finished(*t) for t in tasks if (t[0], t[1]) not in HARD)
 
 
 def plan(ahead):
     specs, tally, all_done = [], [], True
     for suite, task, keep, trials in tasks:
+        if easy_left and (suite, task) in HARD:
+            all_done = all_done and finished(suite, task, keep, trials)
+            tally.append(f"{suite[7:]}{task}:later")
+            continue
         key = (suite, task)
         done = ran.get(key, set())
         tally.append(f"{suite[7:]}{task}:{kept[key]}/{len(done)}(of {keep})")
