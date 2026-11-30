@@ -14,8 +14,9 @@ if [ "$BENCH" = libero ]; then
 else
   EPISODES=${EPISODES:-$CODE/third_party/pear/pear/envs/$BENCH/configs/all.json}
 fi
-# a claim is a job id, or "colab" for a shard a Colab notebook runs (colab/accuracy.sh), never taken back
-declare -F running > /dev/null || running() { [ "$1" = colab ] || squeue -h -j "$1" -t R 2> /dev/null | grep -q .; }
+# a claim is a job id, queued or running (a shard's continuation waits for its job's time limit), or "colab" for a shard
+# a Colab notebook runs (colab/accuracy.sh), never taken back
+declare -F running > /dev/null || running() { [ "$1" = colab ] || squeue -h -j "$1" -t PD,R 2> /dev/null | grep -q .; }
 left() {  # left <i>: the episodes of shard i not yet recorded (main's opd.episodes)
   (cd "$CODE" && PYTHONPATH=src "$OUT/work/envs/verl/bin/python" -m opd.episodes "$EPISODES" "$SET/shard-$1-of-$n" \
     --shard "$1/$n")
