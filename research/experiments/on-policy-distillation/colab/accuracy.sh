@@ -10,7 +10,8 @@ set -euo pipefail
 : "${SHARDS:?the shards of 24 to run, in order}"
 DRIVE=/content/drive/MyDrive/robot-distillation
 CODE=/content/robot-distillation
-export WORK_DIR=/content/work USER=${USER:-$(id -un)}  # Colab sets no USER, which PEAR's LIBERO server reads
+# Colab sets no USER, which PEAR's LIBERO server reads, and its notebook's matplotlib backend, which the simulator's rejects
+export WORK_DIR=/content/work USER=${USER:-$(id -un)} MPLBACKEND=Agg
 SET=$DRIVE/accuracy-25ccc2c/libero/sft-9b
 MODEL=$WORK_DIR/models/sft-9b
 mkdir -p "$SET"
