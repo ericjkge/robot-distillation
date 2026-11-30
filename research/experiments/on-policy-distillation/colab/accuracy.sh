@@ -10,7 +10,7 @@ set -euo pipefail
 : "${SHARDS:?the shards of 24 to run, in order}"
 DRIVE=/content/drive/MyDrive/robot-distillation
 CODE=/content/robot-distillation
-export WORK_DIR=/content/work
+export WORK_DIR=/content/work USER=${USER:-$(id -un)}  # Colab sets no USER, which PEAR's LIBERO server reads
 SET=$DRIVE/accuracy-25ccc2c/libero/sft-9b
 MODEL=$WORK_DIR/models/sft-9b
 mkdir -p "$SET"
@@ -35,13 +35,13 @@ fi
 cd "$CODE"
 
 if [ ! -f "$WORK_DIR/.ready" ]; then
-  rm -rf "$WORK_DIR/envs"
   mkdir -p "$WORK_DIR"
   if [ -f "$DRIVE/envs.tar" ]; then
     step "restoring PEAR's environments from Drive"
+    rm -rf "$WORK_DIR/envs"
     tar -xf "$DRIVE/envs.tar" -C "$WORK_DIR"
   else
-    step "building PEAR's environments (1-2 h; full log: $DRIVE/setup.log)"
+    step "building PEAR's environments (1-2 h, less when a stopped build left them; full log: $DRIVE/setup.log)"
     beat "$DRIVE/setup.log"
     BENCHES=libero MODEL_FILES=" " bash scripts/setup.sh >> "$DRIVE/setup.log" 2>&1 || { tail -n 30 "$DRIVE/setup.log"; exit 1; }
     if tar -cf "$DRIVE/envs.tar.part" -C "$WORK_DIR" envs; then mv "$DRIVE/envs.tar.part" "$DRIVE/envs.tar"; else rm -f "$DRIVE/envs.tar.part"; fi
