@@ -433,8 +433,30 @@ the Hub (private) `jenniepan/pear-libero-student-quick-eval`; figures `figures/4
 - Failures run until the 256k-token budget is spent, so tokens/episode over all episodes measures failure, not
   concision; compare on episodes both solved. The mean over solved episodes (0.59x) rests on one episode (108k vs
   3.9k tokens; 0.80x without it): quote the median.
-- The hard-task data gap (first-of-2 set ~20 vs 44 hard episodes) does not drive the result: every discordant
-  episode is a non-hard task, where the training sets match (769 vs 775 episodes).
+- Training set: 790 distinct successful episodes (783 in stage 1, 7 hard-task ones added in stage 2) vs the k=1
+  student's 819. Per-task counts of the files actually trained on were not recorded here. Counting the Hub indexes on
+  2026-11-29 ~23:00 UTC (successes, capped at 25 per task; ours includes episodes collected after training): non-hard
+  769 (k=1: 775), the one short task being libero_10 7 (19 vs 25); hard 31 (k=1: 44), so fewer than 31 were trained on.
+- Whether the hard-task data gap matters is untested: both students solved 0 of 12 hard-task episodes. All 21
+  discordant episodes are non-hard.
+- The ~0.7x headline (0.70x per turn with the longest 5% of turns capped) was chosen after seeing several variants
+  (0.63x uncapped and by median; 0.71x tokens/episode over all 80). They agree in direction, but: one run, one sample
+  per episode, turn 0 1.01x, Goal 1.09x, and 20 of 30 shorter on the solved-by-both episodes (p ~ 0.1). Turns after
+  turn 0 are matched by index, not by state.
 - n = 80: success is "comparable", not a measured difference (about +/-10 points).
 - Run notes: RunPod containers see the host's 128-192 CPUs but cap threads (8,704 / 12,800); thread pools sized by
   nproc crashed Ray at start ("pthread_create failed") on both pods: `quick_eval.sh` caps them (speed only).
+
+## Hard-task collection retry (2026-11-30): failed, no episodes
+
+A fresh 1xH200 school pod (`first2-hard`, 16 vCPU, source `first2-s3`, `collect_first2/tasks4_0.json`) was launched at
+about 02:08 UTC, as pod 0's host had no free GPU. Setup was done by the 03:08 check; waves wave_1_1 to at least wave_1_11
+(06:08) yielded no episode (0 `.pt`, GPU 0% at each hourly sample). The school balance went from $45.11 to -$0.27.
+Nothing was lost (every earlier episode was already on the Hub) and nothing was gained.
+
+- Cause unknown: the logs were on the pod, which could not be started with a negative balance and was terminated.
+  Untested differences from pod 0's working collection: NUM_CPUS=16 and thread-pool caps, 8 simulators instead of 32.
+- The laptop watcher matched only thread and worker error strings, so zero output looked healthy, and its stop at $6 did
+  not run in time (laptop asleep at least part of the time). No episode check was made after launch.
+- Next time: require one finished trial record from a short test before leaving it running; alert when trial records
+  stop growing; put the balance stop on the pod, not the laptop.
