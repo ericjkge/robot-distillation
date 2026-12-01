@@ -97,12 +97,16 @@ def test_user_overrides_replace_the_hardware_profile(run_step):
 
 @pytest.mark.parametrize(
     ("bench", "episodes"),
-    [("libero", "libero_all.json"), ("libero_pro", "all.json"), ("libero_plus", "all.json")],
+    [
+        ("libero", ROOT / "configs" / "episodes" / "libero_every5.json"),
+        ("libero_pro", PEAR / "pear" / "envs" / "libero_pro" / "configs" / "all.json"),
+        ("libero_plus", PEAR / "pear" / "envs" / "libero_plus" / "configs" / "all.json"),
+    ],
 )
 def test_benchmarks_use_their_own_episodes_tools_and_simulator(run_step, bench, episodes, tmp_path):
     _, args = run_step("eval.sh", BENCH=bench, **STEPS["eval.sh"])
     configs = PEAR / "pear" / "envs" / bench / "configs"
-    assert value(args, "data.train_files") == f"[{configs / episodes}]"
+    assert value(args, "data.train_files") == f"[{episodes}]"
     assert value(args, "actor_rollout_ref.rollout.multi_turn.tool_config_path") == str(configs / "tool_config.yaml")
     env = "ray_kwargs.ray_init.runtime_env.env_vars"
     assert value(args, f"{env}.LIBERO_PYTHON") == str(tmp_path / "work" / "envs" / bench / "bin" / "python")
