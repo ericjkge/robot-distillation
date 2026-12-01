@@ -127,7 +127,8 @@ def shard(i: int, episodes: int = 0):
             {run}/episodes.json
         fi
         echo "== shard {i}: $(grep -o '"trial_id"' {run}/episodes.json | wc -l) episodes"
-        {ENVS}/envs/verl/bin/hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir /tmp/sft-9b > /dev/null
+        get() {{ {ENVS}/envs/verl/bin/hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir /tmp/sft-9b > /dev/null; }}
+        get || {{ sleep 60; get; }}  # a reset connection failed shard 0 once; the download resumes
         LIBERO_SERVERS=16 EPISODES={run}/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=/tmp/sft-9b \\
           RUN={run} bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=3
         """)
