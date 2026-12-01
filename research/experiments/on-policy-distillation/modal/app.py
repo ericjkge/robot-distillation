@@ -103,9 +103,9 @@ def shard(i: int, episodes: int = 0):
     run = Path(f"/tmp/run/shard-{i}-of-8/attempt-modal")
     run.mkdir(parents=True)
     stop = threading.Event()
+    out = shard_dir / f"attempt-modal-{modal.current_function_call_id()}"  # read here: the saving thread sees None
 
     def save():  # the run's records and log into the volume
-        out = shard_dir / f"attempt-modal-{modal.current_function_call_id()}"
         for f in [*run.glob("val_dumps/*.jsonl"), run / "train.log"]:
             if f.exists():
                 (out / f.parent.relative_to(run)).mkdir(parents=True, exist_ok=True)
