@@ -102,13 +102,16 @@ SESSIONS_PER_REPLICA=4 EPISODES=<speed sample> MODEL_FILE=configs/models/qwen3_5
   bash scripts/run.sh scripts/eval.sh
 ```
 
-Evaluation measures accuracy and speed in separate runs, as PEAR reports them:
+Evaluation runs PEAR's LIBERO protocol on a fixed fifth of its episodes by default: every fifth of the 50 initial
+states per task (0, 5, ..., 45), 400 of the paper's 2,000, the same for every model (`configs/episodes/libero_every5.json`).
+`EPISODES=third_party/pear/pear/envs/libero/configs/libero_all.json` runs all 2,000. Accuracy and speed are separate runs,
+as PEAR reports them:
 
 - **Accuracy** (success rates, tokens per episode) on any GPUs. A run may fit `SESSIONS_PER_REPLICA` (episodes at once
   per replica; 8 keeps the 9B's contexts in a 48 GB GPU) and the storage units to its machines;
   `tests/test_eval_protocol.py` checks that these change no key of the protocol.
 - **Speed** (time per episode) on one GPU type, with the same `SESSIONS_PER_REPLICA` and the same episodes for every
-  model, e.g. one shard of the set. Times compare only between such runs.
+  model, e.g. one shard of the 400. Times compare only between such runs.
 
 Our SFT checkpoints are on the Hub (`hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir <dir>`).
 Distillation checkpoints every update and resumes from the latest when restarted with the same `RUN`. Keep the
@@ -116,7 +119,7 @@ default `GPU=generic` for it: it fits the teacher on two GPUs of 48 GB or more.
 
 Evaluation writes per-episode records to `$RUN/val_dumps/eval_<step>.jsonl` and success rates to
 `eval_<step>_summary.json`, with 256,000 response tokens per episode as in PEAR's evaluation (training uses 160,000).
-`tests/test_eval_protocol.py` checks that it composes the config of PEAR's own recipe (`examples/eval/eval_libero.sh`) key for key, apart from the hardware profile's kernels and caches, so the numbers compare with the paper's.
+`tests/test_eval_protocol.py` checks that, on the same episodes, it composes the config of PEAR's own recipe (`examples/eval/eval_libero.sh`) key for key, apart from the hardware profile's kernels and caches, and that the default 400 are the every-fifth subset of the paper's 2,000.
 
 - **Other reasoning effort:** add `+data.apply_chat_template_kwargs.reasoning_effort=low`.
 - **Large sets:** split across resumable jobs with `python -m opd.episodes <episode file> <run dir> --shard i/n`.
