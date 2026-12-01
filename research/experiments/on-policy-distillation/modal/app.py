@@ -1,76 +1,124 @@
 """SFT accuracy on Modal: main's scripts/eval.sh, PEAR's LIBERO protocol on every fifth initial state (400 episodes,
 configs/episodes/libero_every5.json), in the same 8 shards as O2's eval/run.sh, one H100 per shard with PEAR's own 32
 episodes at once. Each shard starts from the records O2 already has (uploaded from runs/accuracy-afc54e3), so only the
-rest runs; a rerun resumes. Every Function sets max_containers and a timeout (the course's rule). Run in the team's
+rest runs; a rerun resumes. Every Function sets max_containers and a timeout (the course's rule). In the team's
 environment, e.g. -e Noise-Robust-Flow-Maps:
-    modal run -e <env> modal/app.py::setup                          # once, CPU only: PEAR's environments, the checkpoint
-    modal run -e <env> modal/app.py --shards 2 --episodes 8         # pilot: 8 episodes of shard 2 on one H100 (its cost)
-    modal run -e <env> modal/app.py --shards 2,3,6,7                # whole shards, one H100 each (at most 4 at once)
+    modal run -e <env> modal/app.py::check                     # CPU only: builds the image once, then checks it
+    modal run -e <env> modal/app.py --shards 0 --episodes 2    # pilot: 2 episodes of shard 0 on one H100 (its cost)
+    modal run -e <env> modal/app.py --shards 0,4,5,6,7         # whole shards, one H100 each (at most 4 at once)
     modal volume get -e <env> opd-eval runs/accuracy-afc54e3 <O2 runs dir>   # the records, for O2 to merge
-Before the first H100 run, post on Ed what runs and what the pilot cost (the course's rule)."""
+PEAR's environments are built into the image (CPU, CUDA extensions for the H100): its installer cannot work on a Volume,
+and the image is cached. The volume holds only the records. Before the first H100 run, post on Ed what runs and what the
+pilot cost (the course's rule)."""
 
+import shutil
 import subprocess
+import threading
 from pathlib import Path
 
 import modal
 
-WORK = "/work"
+ENVS = "/opt/work"  # PEAR's environments and the teacher's chat template, in the image (WORK_DIR)
+RECORDS = "/records"  # the volume
 CODE = "/root/robot-distillation"
 COMMIT = "afc54e3"  # main: the every-fifth evaluation (PR #12)
-SET = f"{WORK}/runs/accuracy-{COMMIT}/libero/sft-9b"
-O2_SET = Path(f"/n/scratch/users/e/edk005/vla/on-policy-distillation/runs/accuracy-{COMMIT}/libero/sft-9b")
-MODEL = f"{WORK}/models/sft-9b"
+SET = f"runs/accuracy-{COMMIT}/libero/sft-9b"  # in the volume, as on O2
+O2_SET = Path(f"/n/scratch/users/e/edk005/vla/on-policy-distillation/{SET}")
+CPUS = 24  # Ray's 2 for the replica, 16 simulators for 32 episodes at once, the data queue's 3 and its controller
+# Modal sets no USER, which PEAR's LIBERO server reads; NUM_CPUS is the reservation (nproc counts the host's)
+ENV = {"WORK_DIR": ENVS, "USER": "root", "MPLBACKEND": "Agg", "NUM_CPUS": str(CPUS)}
+
+
+def sh(command: str) -> None:
+    """Runs a bash command in the code directory, its output streamed to the Modal logs."""
+    subprocess.run(["bash", "-c", f"set -euo pipefail; cd {CODE}; {command}"], check=True)
+
+
+def build():
+    """PEAR's environments for LIBERO (LIBERO's install runs a simulator) and the teacher's chat template, which the
+    student's model file reads."""
+    sh(f"""
+    CUDA_ARCH=9.0 MAX_JOBS=16 BENCHES=libero MODEL_FILES=" " bash scripts/setup.sh
+    {ENVS}/envs/verl/bin/hf download mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only chat_template.jinja \\
+      --local-dir {ENVS}/models/Qwen3.8-27B-PEAR-LIBERO_only > /dev/null
+    """)
+
 
 image = (
     modal.Image.from_registry("nvidia/cuda:12.8.1-devel-ubuntu22.04", add_python="3.12")
     .apt_install("git", "curl", "wget", "bzip2", "ca-certificates", "build-essential", "numactl", "libegl1", "libgl1")
-    .run_commands(
-        f"git clone -q https://github.com/ericjkge/robot-distillation {CODE}",
-        f"git -C {CODE} checkout -q {COMMIT}",
-        f"git -C {CODE} submodule update -q --init",
-        f"cd {CODE} && bash scripts/verl.sh",  # PEAR's verl with main's patches
-    )
+    .env(ENV)
+    # the code at COMMIT with PEAR and its patched verl, as O2 runs it (code/afc54e3, from main)
+    .add_local_dir(f"/n/scratch/users/e/edk005/vla/on-policy-distillation/code/{COMMIT}", CODE, copy=True)
+    .run_commands(f"cd {CODE} && test $(git rev-parse --short=7 HEAD) = {COMMIT} && bash scripts/verl.sh --check")
+    .run_function(build, cpu=16, memory=65536, timeout=4 * 3600)
 )
 volume = modal.Volume.from_name("opd-eval", create_if_missing=True)
 app = modal.App("opd-eval", image=image)
 
 
-def sh(command: str) -> None:
-    """Runs a bash command in the code directory with WORK_DIR set, its output streamed to the Modal logs."""
-    subprocess.run(["bash", "-c", f"set -euo pipefail; export WORK_DIR={WORK}; cd {CODE}; {command}"], check=True)
-
-
-@app.function(cpu=16, memory=65536, max_containers=1, timeout=4 * 3600, volumes={WORK: volume})
-def setup():
-    """PEAR's environments (CUDA extensions built for the H100, 9.0), the SFT checkpoint and the teacher's chat template,
-    which the student's model file reads, into the volume."""
+@app.function(cpu=8, memory=32768, max_containers=1, timeout=1800, volumes={RECORDS: volume})
+def check():
+    """Before any GPU: the code and verl checkouts, the environment's imports, one LIBERO simulator step, the chat
+    template, the shards' episode files and the volume's records."""
     sh(f"""
-    CUDA_ARCH=9.0 MAX_JOBS=8 BENCHES=libero MODEL_FILES=" " bash scripts/setup.sh
-    {WORK}/envs/verl/bin/hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir {MODEL} > /dev/null
-    {WORK}/envs/verl/bin/hf download mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only chat_template.jinja \\
-      --local-dir {WORK}/models/Qwen3.8-27B-PEAR-LIBERO_only > /dev/null
+    bash scripts/verl.sh --check
+    {ENVS}/envs/verl/bin/python -c "import torch, vllm, ray, verl; print('verl env:', torch.__version__, vllm.__version__)"
+    LIBERO_PYTHON={ENVS}/envs/libero/bin/python LIBERO_CONFIG_PATH={ENVS}/envs/libero/etc/libero \\
+      LIBERO_MESA_DIR={ENVS}/envs/mesa {ENVS}/envs/verl/bin/python -m pear.sim.checker \\
+      --tool-config third_party/pear/pear/envs/libero/configs/tool_config.yaml \\
+      --env-args '{{"suite": "libero_spatial", "task_id": 0, "trial_id": 0}}' \\
+      --action '{{"arm": {{"x": 2.0, "y": 0, "z": 0, "roll": 0, "pitch": 0, "yaw": 0}}, "gripper": {{"width": 0}}}}' \\
+      --log-dir /tmp/sim_check
+    ls -la {ENVS}/models/Qwen3.8-27B-PEAR-LIBERO_only/chat_template.jinja
+    for i in 0 1 2 3 4 5 6 7; do
+      left=$(PYTHONPATH=src {ENVS}/envs/verl/bin/python -m opd.episodes configs/episodes/libero_every5.json \\
+        {RECORDS}/{SET}/shard-$i-of-8 --shard $i/8 | python3 -c "import json,sys; print(len(json.load(sys.stdin)['env']))")
+      echo "shard $i: $left of 50 episodes left (records in the volume)"
+    done
     """)
-    volume.commit()
 
 
-@app.function(gpu="H100", cpu=16, memory=131072, max_containers=4, timeout=12 * 3600, volumes={WORK: volume})
+@app.function(gpu="H100", cpu=CPUS, memory=163840, ephemeral_disk=200_000, max_containers=4, timeout=12 * 3600,
+              volumes={RECORDS: volume})  # the disk: the 38 GB checkpoint and the run
 def shard(i: int, episodes: int = 0):
-    """Shard i of 8: the episodes not yet recorded (the first `episodes` of them for a pilot), 32 at once."""
-    sh(f"""
-    run={SET}/shard-{i}-of-8/attempt-modal-$(date +%s)
-    mkdir -p $run
-    PYTHONPATH=src {WORK}/envs/verl/bin/python -m opd.episodes configs/episodes/libero_every5.json \\
-      {SET}/shard-{i}-of-8 --shard {i}/8 > $run/episodes.json
-    [ -s $run/episodes.json ] || {{ echo "shard {i}: every episode is recorded"; exit 0; }}
-    if [ {episodes} -gt 0 ]; then
-      python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d['env']=d['env'][:{episodes}]; json.dump(d,open(sys.argv[1],'w'))" \\
-        $run/episodes.json
-    fi
-    echo "== shard {i}: $(grep -o '"trial_id"' $run/episodes.json | wc -l) episodes"
-    LIBERO_SERVERS=10 EPISODES=$run/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL={MODEL} RUN=$run \\
-      bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2
-    """)
-    volume.commit()
+    """Shard i of 8: the episodes not yet recorded (the first `episodes` of them for a pilot), 32 at once, on local disk;
+    its records and log reach the volume every 10 minutes and at the end, so a crash or the timeout loses at most 10."""
+    shard_dir = Path(RECORDS) / SET / f"shard-{i}-of-8"
+    run = Path(f"/tmp/run/shard-{i}-of-8/attempt-modal")
+    run.mkdir(parents=True)
+    stop = threading.Event()
+
+    def save():  # the run's records and log into the volume
+        out = shard_dir / f"attempt-modal-{modal.current_function_call_id()}"
+        for f in [*run.glob("val_dumps/*.jsonl"), run / "train.log"]:
+            if f.exists():
+                (out / f.parent.relative_to(run)).mkdir(parents=True, exist_ok=True)
+                shutil.copy(f, out / f.relative_to(run))
+        volume.commit()
+
+    def save_every_10_min():
+        while not stop.wait(600):
+            save()
+
+    threading.Thread(target=save_every_10_min, daemon=True).start()
+    try:
+        sh(f"""
+        PYTHONPATH=src {ENVS}/envs/verl/bin/python -m opd.episodes configs/episodes/libero_every5.json {shard_dir} \\
+          --shard {i}/8 > {run}/episodes.json
+        [ -s {run}/episodes.json ] || {{ echo "shard {i}: every episode is recorded"; exit 0; }}
+        if [ {episodes} -gt 0 ]; then
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d['env']=d['env'][:{episodes}]; json.dump(d,open(sys.argv[1],'w'))" \\
+            {run}/episodes.json
+        fi
+        echo "== shard {i}: $(grep -o '"trial_id"' {run}/episodes.json | wc -l) episodes"
+        {ENVS}/envs/verl/bin/hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir /tmp/sft-9b > /dev/null
+        LIBERO_SERVERS=16 EPISODES={run}/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=/tmp/sft-9b \\
+          RUN={run} bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=3
+        """)
+    finally:
+        stop.set()
+        save()
 
 
 @app.local_entrypoint()
@@ -80,6 +128,7 @@ def main(shards: str, episodes: int = 0):
     with volume.batch_upload(force=True) as batch:
         for i in ids:
             for dump in (O2_SET / f"shard-{i}-of-8").glob("attempt-*/val_dumps/*.jsonl"):
-                batch.put_file(dump, f"/{SET[len(WORK) + 1 :]}/{dump.relative_to(O2_SET)}")
+                batch.put_file(dump, f"/{SET}/{dump.relative_to(O2_SET)}")
     print(f"shards {ids}: O2's records uploaded; running" + (f" the first {episodes} episodes of each" if episodes else ""))
-    list(shard.map(ids, kwargs={"episodes": episodes}))
+    for i, result in zip(ids, shard.map(ids, kwargs={"episodes": episodes}, return_exceptions=True)):
+        print(f"shard {i}: {'failed: ' + repr(result) if isinstance(result, Exception) else 'done'}")
