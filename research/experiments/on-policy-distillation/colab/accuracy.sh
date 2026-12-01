@@ -1,18 +1,17 @@
 #!/bin/bash
-# SFT accuracy shards on one Colab GPU of 40 GB or more (A100, G4 or H100), for the shards O2 cannot start before the
-# presentation: main's scripts/eval.sh (PEAR's LIBERO evaluation; tests/test_eval_protocol.py), the same shards of 24 as
-# O2's eval/run.sh: PEAR's own 32 episodes at once per replica on 80 GB or more, 6 on an A100 of 40 GB (the 9B's
-# weights take 23 GB; episodes at once change no key of the protocol). Records go to Google Drive, where O2 merges them;
-# PEAR's environments (~17 GB) are restored from Drive when saved there (goal9.sh did). Run all again after a
-# disconnect: a shard resumes from its recorded episodes.
-#   SHARDS="23 19" bash accuracy.sh
+# SFT accuracy shards on one Colab GPU of 40 GB or more (A100, G4 or H100): main's scripts/eval.sh, PEAR's LIBERO
+# protocol on every fifth initial state (400 episodes, configs/episodes/libero_every5.json), in the same 8 shards as O2's
+# eval/run.sh. PEAR's own 32 episodes at once per replica on 80 GB or more, 6 on an A100 of 40 GB (the 9B's weights take
+# 23 GB; episodes at once change no key of the protocol). Records go to Google Drive, where O2 merges them; PEAR's
+# environments (~17 GB) are restored from Drive when saved there. Run all again after a disconnect: it resumes.
+#   SHARDS="2" bash accuracy.sh
 set -euo pipefail
 : "${SHARDS:?the shards of 24 to run, in order}"
 DRIVE=/content/drive/MyDrive/robot-distillation
 CODE=/content/robot-distillation
 # Colab sets no USER, which PEAR's LIBERO server reads, and its notebook's matplotlib backend, which the simulator's rejects
 export WORK_DIR=/content/work USER=${USER:-$(id -un)} MPLBACKEND=Agg
-SET=$DRIVE/accuracy-25ccc2c/libero/sft-9b
+SET=$DRIVE/accuracy-afc54e3/libero/sft-9b
 MODEL=$WORK_DIR/models/sft-9b
 mkdir -p "$SET"
 step() { echo "== $(date +%H:%M) $*"; }
@@ -24,14 +23,13 @@ beat() {
 }
 trap '[ -z "${BEAT:-}" ] || kill "$BEAT" 2> /dev/null || true' EXIT
 
-step "code (main 25ccc2c, PEAR's verl with main's patches)"
-if [ ! -f "$CODE/.ready" ]; then
+step "code (afc54e3, PEAR's verl with main's patches)"
+if [ "$(git -C "$CODE" rev-parse --short=7 HEAD 2> /dev/null)" != afc54e3 ]; then
   rm -rf "$CODE"
   git clone -q https://github.com/ericjkge/robot-distillation "$CODE"
-  git -C "$CODE" checkout -q 25ccc2c
+  git -C "$CODE" checkout -q afc54e3
   git -C "$CODE" submodule update -q --init
   bash "$CODE/scripts/verl.sh"
-  touch "$CODE/.ready"
 fi
 cd "$CODE"
 
@@ -64,7 +62,7 @@ root, mine = Path(sys.argv[1]), set(sys.argv[2].split())
 def count(dirs):
     rows = [json.loads(l) for d in dirs for f in d.glob("attempt-*/val_dumps/*.jsonl") for l in f.read_text().splitlines() if l.strip()]
     return len(rows), sum(r["score"] > 0 for r in rows)
-shards = sorted(root.glob("shard-*-of-24"))
+shards = sorted(root.glob("shard-*-of-8"))
 n, k = count([d for d in shards if d.name.split("-")[1] in mine])
 N, K = count(shards)
 print(f"this notebook: {n} episodes, {k} successes | Colab total: {N} episodes, {K} successes")
@@ -77,12 +75,12 @@ if [ "$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head
   export SESSIONS_PER_REPLICA=6
 fi
 for i in $SHARDS; do
-  SHARD_DIR=$SET/shard-$i-of-24
+  SHARD_DIR=$SET/shard-$i-of-8
   RUN=$SHARD_DIR/attempt-colab-$(date +%s)
   export RUN
   mkdir -p "$RUN"
-  PYTHONPATH=src "$WORK_DIR/envs/verl/bin/python" -m opd.episodes third_party/pear/pear/envs/libero/configs/libero_all.json \
-    "$SHARD_DIR" --shard "$i/24" > "$RUN/episodes.json"
+  PYTHONPATH=src "$WORK_DIR/envs/verl/bin/python" -m opd.episodes configs/episodes/libero_every5.json "$SHARD_DIR" \
+    --shard "$i/8" > "$RUN/episodes.json"
   [ -s "$RUN/episodes.json" ] || { step "shard $i: done"; continue; }
   step "shard $i: $(grep -o '"trial_id"' "$RUN/episodes.json" | wc -l) episodes, ${SESSIONS_PER_REPLICA:-32} at once, $SERVERS simulators (log: $RUN/train.log)"
   [ -z "${BEAT:-}" ] || kill "$BEAT" 2> /dev/null || true
