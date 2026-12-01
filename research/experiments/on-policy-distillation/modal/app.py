@@ -4,6 +4,7 @@ episodes at once. Each shard starts from the records O2 already has (uploaded fr
 rest runs; a rerun resumes. Every Function sets max_containers and a timeout (the course's rule). In the team's
 environment, e.g. -e Noise-Robust-Flow-Maps:
     modal run -e <env> modal/app.py::check                     # CPU only: builds the image once, then checks it
+    modal run -e <env> modal/app.py::gpu_check                 # an L4 for a minute: the driver runs this torch
     modal run -e <env> modal/app.py --shards 0 --episodes 2    # pilot: 2 episodes of shard 0 on one H100 (its cost)
     modal run -e <env> modal/app.py --shards 0,4,5,6,7         # whole shards, one H100 each (at most 4 at once)
     modal volume get -e <env> opd-eval runs/accuracy-afc54e3 <O2 runs dir>   # the records, for O2 to merge
@@ -46,11 +47,17 @@ def build():
 
 image = (
     modal.Image.from_registry("nvidia/cuda:12.8.1-devel-ubuntu22.04", add_python="3.12")
-    .apt_install("git", "curl", "wget", "bzip2", "ca-certificates", "build-essential", "numactl", "libegl1", "libgl1")
+    .apt_install("git", "curl", "wget", "bzip2", "ca-certificates", "build-essential", "numactl", "libegl1", "libgl1",
+                 "libglib2.0-0", "libsm6", "libxext6", "libxrender1")  # the last four: LIBERO's OpenCV
     .env(ENV)
     # the code at COMMIT with PEAR and its patched verl, as O2 runs it (code/afc54e3, from main)
     .add_local_dir(f"/n/scratch/users/e/edk005/vla/on-policy-distillation/code/{COMMIT}", CODE, copy=True)
-    .run_commands(f"cd {CODE} && test $(git rev-parse --short=7 HEAD) = {COMMIT} && bash scripts/verl.sh --check")
+    .run_commands(  # the copy drops symlinks (verl has some): git restores them, then the checks
+        "git config --global --add safe.directory '*'",
+        f"cd {CODE} && git checkout -- . && git -C third_party/pear checkout -- . && "
+        "git -C third_party/pear/3rdparty/verl/src checkout -- .",
+        f"cd {CODE} && test $(git rev-parse --short=7 HEAD) = {COMMIT} && bash scripts/verl.sh --check",
+    )
     .run_function(build, cpu=16, memory=65536, timeout=4 * 3600)
 )
 volume = modal.Volume.from_name("opd-eval", create_if_missing=True)
@@ -79,8 +86,16 @@ def check():
     """)
 
 
-@app.function(gpu="H100", cpu=CPUS, memory=163840, ephemeral_disk=200_000, max_containers=4, timeout=12 * 3600,
-              volumes={RECORDS: volume})  # the disk: the 38 GB checkpoint and the run
+@app.function(gpu="L4", cpu=4, memory=16384, max_containers=1, timeout=600)
+def gpu_check():
+    """On the cheapest GPU (an L4): the driver runs this torch build (CUDA 13.0) and a kernel."""
+    sh(f"""
+    nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+    {ENVS}/envs/verl/bin/python -c "import torch; x = torch.ones(1024, 1024, device='cuda'); print('torch', torch.__version__, 'CUDA', torch.version.cuda, 'ok:', float((x @ x).sum()))"
+    """)
+
+
+@app.function(gpu="H100", cpu=CPUS, memory=163840, max_containers=4, timeout=12 * 3600, volumes={RECORDS: volume})
 def shard(i: int, episodes: int = 0):
     """Shard i of 8: the episodes not yet recorded (the first `episodes` of them for a pilot), 32 at once, on local disk;
     its records and log reach the volume every 10 minutes and at the end, so a crash or the timeout loses at most 10."""
