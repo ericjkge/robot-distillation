@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
 # Run in the background of a Slurm GPU job: every minute it logs each node's GPU utilization to LOG, and cancels the job
-# once every GPU of every node has sat at 0% for IDLE_MIN minutes in a row (a hung or broken run that would otherwise
-# hold the GPUs idle). A distillation's roles take turns, so it cancels only when all of them are idle at once.
-#   LOG=<file> [IDLE_MIN=30] bash scripts/cannon/gpu_guard.sh &
+# when its GPUs are wasted:
+#   - without RUN_PATTERN (a held debug allocation): every GPU at 0% for IDLE_MIN minutes in a row;
+#   - with RUN_PATTERN (a run's job): no process on this machine matching RUN_PATTERN (pgrep -f) for NORUN_MIN minutes
+#     in a row (the run crashed and was not relaunched), or, while one is, every GPU at 0% for IDLE_MIN minutes (a hung
+#     run; a run's start leaves the GPUs at 0% for up to about 17 minutes).
+# A distillation's roles take turns, so idle means every GPU of every node at once.
+#   LOG=<file> [IDLE_MIN=30] [RUN_PATTERN=<pgrep -f pattern> NORUN_MIN=20] bash scripts/cannon/gpu_guard.sh &
 set -uo pipefail
 
 LOG=${LOG:?the log file}
 IDLE_MIN=${IDLE_MIN:-30}
+RUN_PATTERN=${RUN_PATTERN:-}
+NORUN_MIN=${NORUN_MIN:-20}
 mapfile -t NODES < <(scontrol show hostnames "$SLURM_JOB_NODELIST")
 idle=0
+norun=0
+cancel() {
+  echo "$(date -u +%FT%TZ) $1: cancelling job $SLURM_JOB_ID" >> "$LOG"
+  scancel "$SLURM_JOB_ID"
+  exit 0
+}
 while true; do
   line="$(date -u +%FT%TZ)"
   max=0
@@ -23,11 +35,12 @@ while true; do
     [ -z "$utils" ] && max=100
   done
   if ((max == 0)); then idle=$((idle + 1)); else idle=0; fi
-  echo "$line idle_min=$idle" >> "$LOG"
-  if ((idle >= IDLE_MIN)); then
-    echo "$(date -u +%FT%TZ) every GPU idle for $IDLE_MIN minutes: cancelling job $SLURM_JOB_ID" >> "$LOG"
-    scancel "$SLURM_JOB_ID"
-    exit 0
+  if [ -n "$RUN_PATTERN" ]; then
+    if pgrep -u "$USER" -f "$RUN_PATTERN" > /dev/null; then norun=0; else norun=$((norun + 1)) idle=0; fi
+    line+=" norun_min=$norun"
   fi
+  echo "$line idle_min=$idle" >> "$LOG"
+  ((idle >= IDLE_MIN)) && cancel "every GPU idle for $IDLE_MIN minutes"
+  [ -n "$RUN_PATTERN" ] && ((norun >= NORUN_MIN)) && cancel "no run for $NORUN_MIN minutes"
   sleep 60
 done

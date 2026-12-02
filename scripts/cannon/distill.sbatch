@@ -3,7 +3,11 @@
 # the teacher at TP 2), the second the rollout's (4 student replicas and the LIBERO simulators). Resubmitted with the
 # same RUN, a job resumes from the run's latest checkpoint; beside the trainer, scripts/upload_checkpoints.sh exports
 # every EVERY-th checkpoint to REPO.
-#   sbatch [-t 2-00:00:00] --export=ALL,RUN=<run dir>,STEPS=<updates>[,MODEL=...,REPO=...,EVERY=...] \
+#
+# The job holds its machines until the run reaches STEPS: if the run exits early, it can be fixed and relaunched in the
+# same allocation (scripts/cannon/relaunch.sh). scripts/cannon/gpu_guard.sh cancels the job after NORUN_MIN minutes
+# without a run, or IDLE_MIN minutes of every GPU idle while one is up.
+#   sbatch [-p seas_gpu --constraint=h200 -c 64] --export=ALL,RUN=<run dir>[,STEPS=200,MODEL=...,REPO=...,EVERY=...] \
 #     scripts/cannon/distill.sbatch [overrides]
 #SBATCH -J opd-9b
 #SBATCH -A ydu_lab
@@ -35,15 +39,37 @@ export RUN=${RUN:?the run directory, the same on every resubmission}
 export STEPS=${STEPS:-200}
 REPO=${REPO:-eddykang06/qwen3.5-9b-pear-libero-opd}
 
+run() {  # one launch of the run, its output appended to $RUN/train.log
+  echo "==== $(date -u +%FT%TZ) launch in job $SLURM_JOB_ID: $*" >> "$RUN/train.log"
+  local status=0
+  bash scripts/run.sh scripts/distill.sh "$@" >> "$RUN/train.log" 2>&1 || status=$?
+  echo "==== $(date -u +%FT%TZ) run exited with $status" >> "$RUN/train.log"
+  return "$status"
+}
+
+# scripts/cannon/relaunch.sh: the run alone, inside this job's allocation
+if [ -n "${RELAUNCH:-}" ]; then
+  run "$@"
+  exit
+fi
+
 # ckpt/ before the run: the driver lists it from another machine right after the trainer's first save, and the shared
 # filesystem's directory cache there may not yet show a directory created on the trainer's machine
 mkdir -p "$RUN/ckpt"
-# cancels the job if every GPU sits idle for IDLE_MIN minutes; $RUN/gpu_util.log is the utilization per minute
-LOG=$RUN/gpu_util.log IDLE_MIN=${IDLE_MIN:-30} bash scripts/cannon/gpu_guard.sh &
+# $RUN/gpu_util.log is the utilization per minute
+RUN_PATTERN="run.sh scripts/distill.sh"
+LOG=$RUN/gpu_util.log IDLE_MIN=${IDLE_MIN:-30} RUN_PATTERN=$RUN_PATTERN NORUN_MIN=${NORUN_MIN:-20} \
+  bash scripts/cannon/gpu_guard.sh &
 if [ "${UPLOAD:-1}" = 1 ]; then
-  # on this (the trainer's) machine, which has the memory for a merge; it ends with the job and resumes with the next
+  # on this (the trainer's) machine, which has the memory for a merge; it ends at STEPS, or with the job and resumes
+  # with the next
   RUN=$RUN REPO=$REPO STEPS=$STEPS bash scripts/upload_checkpoints.sh >> "$RUN/upload.log" 2>&1 &
+  UPLOADER=$!
 fi
-bash scripts/run.sh scripts/distill.sh "$@"
-# the run reached STEPS: let the last export finish
-wait
+run "$@" || echo "the run exited early: holding the machines for a relaunch (scripts/cannon/relaunch.sh)"
+
+# until the run, this launch's or a relaunch's, has saved STEPS and ended; the guard ends a job left without a run
+latest() { cat "$RUN/ckpt/latest_checkpointed_iteration.txt" 2> /dev/null || echo 0; }
+until [ "$(latest)" -ge "$STEPS" ] && ! pgrep -u "$USER" -f "$RUN_PATTERN" > /dev/null; do sleep 60; done
+# the last export
+[ -z "${UPLOADER:-}" ] || wait "$UPLOADER"
