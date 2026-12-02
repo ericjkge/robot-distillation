@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pear <pear@localhost>
+Date: Mon, 17 Sep 2001 00:00:00 +0000
+Subject: [PATCH] [distillation] fix: floor the teacher's log-probs at -20 in
+ the reverse-KL loss, as -inf turns the gradient NaN
+
+---
+ verl/trainer/distillation/losses.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/verl/trainer/distillation/losses.py b/verl/trainer/distillation/losses.py
+index b939c585c34a1bc9a3dcfd7b9f3997cb450c488d..35e3b6c6d03f35dd982400dbd37fd113981acd0a 100644
+--- a/verl/trainer/distillation/losses.py
++++ b/verl/trainer/distillation/losses.py
+@@ -394,6 +394,9 @@ def compute_distillation_loss_reverse_kl_estimator(
+         response_mask_bool = data["response_mask"].bool()
+     assert teacher_log_probs.shape == student_log_probs.shape == response_mask_bool.shape
+ 
++    # the teacher's log-prob of a student token outside its top-p nucleus is -inf, which makes the reverse KL inf and
++    # the gradient NaN: floor it at -20, a large but finite penalty
++    teacher_log_probs = torch.nan_to_num(teacher_log_probs, nan=-20.0, neginf=-20.0).clamp_min(-20.0)
+     loss_config: DistillationLossConfig = distillation_config.distillation_loss
+     distillation_losses = kl_penalty(
+         logprob=student_log_probs, ref_logprob=teacher_log_probs, kl_penalty=loss_config.loss_mode
