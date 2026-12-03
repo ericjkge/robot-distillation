@@ -29,7 +29,7 @@ hdr() { grep -E "^#SBATCH[[:space:]]+--$1" "$SCRIPT" | tail -n1 | sed -E "s/.*--
 refuse() { echo "  REFUSING: $*" >&2; exit 1; }
 
 PART=$(hdr partition); TIME=$(hdr time); GPUS=$(hdr gres); MEM=$(hdr mem); CPUS=$(hdr cpus-per-task); NODES=$(hdr nodes)
-# The job name carries a short description, so Slurm's end-of-job email says what the job was for.
+# The job name carries a short description of what the job is for.
 [[ -n "${DESC:-}" ]] || refuse "no DESC; run as DESC=\"<what the job is for, a few words>\" research/bin/submit ..."
 TAG="vla-${SLUG}--$(date -u +%m%d-%H%M)--$(tr -cs 'A-Za-z0-9' '-' <<< "$DESC" | cut -c1-60 | sed 's/^-*//; s/-*$//')"
 
@@ -75,7 +75,6 @@ N_JOBS=$(squeue -h -u "$USER" -o %j | grep -c "^vla-${SLUG}--" || true)
 OUT=$(sbatch --parsable \
         --job-name="$TAG" \
         --comment="agent:vla/$SLUG" \
-        --mail-type=END --mail-user=eddykang@college.harvard.edu \
         "$@" "$SCRIPT")
 
 echo "  submitted $OUT"
