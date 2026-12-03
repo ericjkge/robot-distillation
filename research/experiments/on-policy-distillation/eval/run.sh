@@ -11,7 +11,8 @@
 #   DESC=... NAME=sft-9b MODEL=<model dir> MODEL_FILE=configs/models/qwen3_5_9b.sh CODE_SHA=<sha> \
 #     [BENCH=libero | libero_pro | libero_plus] [EPISODES=<episode file>] [SHARD=0/8] research/bin/submit \
 #     on-policy-distillation research/experiments/on-policy-distillation/eval/<accuracy | speed>.sbatch
-# The teacher (MODEL_FILE=configs/models/teacher.sh, TP2) needs two GPUs: a copy of the script with gpu:2.
+# The teacher (MODEL_FILE=configs/models/teacher.sh) runs TP2 on two GPUs: eval/accuracy-teacher.sbatch; its effort is
+# OVERRIDES=+data.apply_chat_template_kwargs.reasoning_effort=low (main's scripts/eval.sh; xhigh is the default).
 set -euo pipefail
 OUT=/n/scratch/users/e/edk005/vla/on-policy-distillation
 KIND=${KIND:?accuracy | speed}
@@ -58,7 +59,7 @@ start=$SECONDS
 unset SLURM_JOB_NODELIST
 SESSIONS_PER_REPLICA=$SESSIONS LIBERO_SERVERS=4 BENCH=$BENCH EPISODES=$RUN/episodes.json \
   MODEL_FILE=$MODEL_FILE MODEL=$MODEL \
-  bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2
+  bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2 ${OVERRIDES:-}
 echo "$KIND $NAME $BENCH shard $SHARD: $((SECONDS - start)) s"
 # then another shard in this allocation (eval/relay.sh); appended only, so jobs running this file read it at their end
 exec bash /n/data1/hms/dbmi/zitnik/lab/users/edk005/robot-distillation/.wt/on-policy-distillation/research/experiments/on-policy-distillation/eval/relay.sh
