@@ -191,6 +191,7 @@
   },
   "active": "13b63466138f77fc",
   "lastOpenFiles": [
+    "bin/agent-loop",
     "directions/phase-and-action-sensitive.md",
     "directions/on-policy-distillation.md",
     "dashboard/phase-and-action-sensitive.md",
