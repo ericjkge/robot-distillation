@@ -14,9 +14,10 @@ if [ "$BENCH" = libero ]; then
 else
   EPISODES=${EPISODES:-$CODE/third_party/pear/pear/envs/$BENCH/configs/all.json}
 fi
-# a claim is a job id, queued or running (a shard's continuation waits for its job's time limit), or a name for a shard
-# run elsewhere (colab: colab/accuracy.sh, modal: modal/app.py), never taken back
-declare -F running > /dev/null || running() { [[ ! $1 =~ ^[0-9]+$ ]] || squeue -h -j "$1" -t PD,R 2> /dev/null | grep -q .; }
+# a claim is a job id or a name for a shard run elsewhere (colab: colab/accuracy.sh, modal: modal/app.py), never taken
+# back; a claim of a job still queued is taken over (that job cancelled): a GPU in hand beats one waiting in the queue
+declare -F running > /dev/null || running() { [[ ! $1 =~ ^[0-9]+$ ]] || squeue -h -j "$1" -t R 2> /dev/null | grep -q .; }
+declare -F queued > /dev/null || queued() { [[ $1 =~ ^[0-9]+$ ]] && squeue -h -j "$1" -t PD 2> /dev/null | grep -q .; }
 left() {  # left <i>: the episodes of shard i not yet recorded (main's opd.episodes)
   (cd "$CODE" && PYTHONPATH=src "$OUT/work/envs/verl/bin/python" -m opd.episodes "$EPISODES" "$SET/shard-$1-of-$n" \
     --shard "$1/$n")
@@ -39,6 +40,10 @@ for pass in stopped fresh; do
   done
 done
 [ -n "$next" ] || { echo "relay: every shard is done or running"; exit 0; }
+if [ -e "$SET/claims/$next" ] && queued "$(cat "$SET/claims/$next")"; then
+  scancel "$(cat "$SET/claims/$next")"
+  echo "relay: took shard $next from queued job $(cat "$SET/claims/$next")"
+fi
 echo "${SLURM_JOB_ID:?}" > "$SET/claims/$next"
 flock -u 8
 echo "relay: shard $next/$n"
