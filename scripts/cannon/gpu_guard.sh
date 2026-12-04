@@ -4,9 +4,9 @@
 #   - without RUN_PATTERN (a held debug allocation): every GPU at 0% for IDLE_MIN minutes in a row;
 #   - with RUN_PATTERN (a run's job): no process on this machine matching RUN_PATTERN (pgrep -f) for NORUN_MIN minutes
 #     in a row (the run crashed and was not relaunched), or, while one is, every GPU at 0% for IDLE_MIN minutes (a hung
-#     run; a run's start leaves the GPUs at 0% for up to about 17 minutes).
+#     run; a run's start, loading a checkpoint, can leave the GPUs at 0% for more than 30 minutes).
 # A distillation's roles take turns, so idle means every GPU of every node at once.
-#   LOG=<file> [IDLE_MIN=30] [RUN_PATTERN=<pgrep -f pattern> NORUN_MIN=20] bash scripts/cannon/gpu_guard.sh &
+#   LOG=<file> [IDLE_MIN=30] [RUN_PATTERN=<pgrep -f pattern> NORUN_MIN=20]  (distill.sbatch: IDLE_MIN=45) bash scripts/cannon/gpu_guard.sh &
 set -uo pipefail
 
 LOG=${LOG:?the log file}

@@ -64,9 +64,10 @@ fi
 # ckpt/ before the run: the driver lists it from another machine right after the trainer's first save, and the shared
 # filesystem's directory cache there may not yet show a directory created on the trainer's machine
 mkdir -p "$RUN/ckpt"
-# $RUN/gpu_util.log is the utilization per minute
+# $RUN/gpu_util.log is the utilization per minute; 45 minutes idle with a run up: a start that loads a checkpoint (the
+# 9B's model and optimizer state, 108 GB) on A100s can leave the GPUs idle past 30
 RUN_PATTERN="run.sh scripts/distill.sh"
-LOG=$RUN/gpu_util.log IDLE_MIN=${IDLE_MIN:-30} RUN_PATTERN=$RUN_PATTERN NORUN_MIN=${NORUN_MIN:-20} \
+LOG=$RUN/gpu_util.log IDLE_MIN=${IDLE_MIN:-45} RUN_PATTERN=$RUN_PATTERN NORUN_MIN=${NORUN_MIN:-20} \
   bash scripts/cannon/gpu_guard.sh &
 if [ "${UPLOAD:-1}" = 1 ]; then
   # on this (the trainer's) machine, which has the memory for a merge; it ends at STEPS, or with the job and resumes
