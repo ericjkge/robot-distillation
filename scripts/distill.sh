@@ -14,6 +14,8 @@ BATCH=${BATCH:-32}  # episodes per update; OPD scores every token, so small batc
 # evaluated every trainer.test_freq updates on PEAR's LIBERO-Goal validation episodes; Step 4 evaluates in full
 VAL_EPISODES=${VAL_EPISODES:-$PEAR/pear/envs/libero/configs/libero_goal_val.json}
 TEACHER_HARDWARE_ARGS=()  # a hardware profile's settings for the teacher (configs/hardware)
+# k1 with the tokens the student did not generate masked before the policy gradient (src/opd/masked_k1.py)
+STEP_MODULES=opd.masked_k1
 pear_args
 
 RUN_ARGS+=(

@@ -70,7 +70,8 @@ pear_args() {
   ROLLOUT_GPUS=${ROLLOUT_GPUS:-$GPUS_PER_NODE}
 
   local env_var=+ray_kwargs.ray_init.runtime_env.env_vars
-  EXTERNAL_MODULES=pear.rollout.server,$MODEL_MODULES
+  # STEP_MODULES: a step's own modules for the Ray workers (scripts/distill.sh)
+  EXTERNAL_MODULES=pear.rollout.server,$MODEL_MODULES${STEP_MODULES:+,$STEP_MODULES}
   START_TIME=$(date -u +%Y%m%dT%H%M%SZ)
   RUN_ARGS=(
     run_dir="$RUN"

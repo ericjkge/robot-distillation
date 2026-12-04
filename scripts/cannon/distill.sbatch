@@ -29,6 +29,14 @@ export HF_HOME=${HF_HOME:-$WORK_DIR/hf} HF_TOKEN_PATH=${HF_TOKEN_PATH:-$HOME/.ca
 export PATH=$WORK_DIR/toolchain/bin:$PATH CXX=$WORK_DIR/toolchain/bin/g++ CC=$WORK_DIR/toolchain/bin/gcc
 ROOT=${ROOT:-$HOME/robot-distillation}  # under sbatch this file runs from a copy
 cd "$ROOT"
+# the run's own settings (scripts/cannon/runs/*.env, copied to $RUN/run.env): the variables below and OVERRIDES, read
+# by every launch of the run, relaunches included
+if [ -f "${RUN:?the run directory}/run.env" ]; then
+  OVERRIDES=()
+  # shellcheck source=/dev/null
+  source "$RUN/run.env"
+  set -- "${OVERRIDES[@]}" "$@"
+fi
 
 export ROLES=${ROLES:-"trainer rollout"}
 export TRAINER_GPUS=${TRAINER_GPUS:-2} TEACHER_GPUS=${TEACHER_GPUS:-2}
@@ -39,11 +47,11 @@ export RUN=${RUN:?the run directory, the same on every resubmission}
 export STEPS=${STEPS:-200}
 REPO=${REPO:-eddykang06/qwen3.5-9b-pear-libero-opd}
 
-run() {  # one launch of the run, its output appended to $RUN/train.log
-  echo "==== $(date -u +%FT%TZ) launch in job $SLURM_JOB_ID: $*" >> "$RUN/train.log"
+run() {  # one launch of the run, its output appended to $RUN/driver.log (the trainer's own goes to $RUN/train.log)
+  echo "==== $(date -u +%FT%TZ) launch in job $SLURM_JOB_ID: $*" >> "$RUN/driver.log"
   local status=0
-  bash scripts/run.sh scripts/distill.sh "$@" >> "$RUN/train.log" 2>&1 || status=$?
-  echo "==== $(date -u +%FT%TZ) run exited with $status" >> "$RUN/train.log"
+  bash scripts/run.sh scripts/distill.sh "$@" >> "$RUN/driver.log" 2>&1 || status=$?
+  echo "==== $(date -u +%FT%TZ) run exited with $status" >> "$RUN/driver.log"
   return "$status"
 }
 
