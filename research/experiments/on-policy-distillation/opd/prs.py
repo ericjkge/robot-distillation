@@ -61,6 +61,6 @@ for model in api.list_models(author="eddykang06", search="opd"):
             print(f"{head} verified, not merged: the PR moved since the download")
             continue
         api.merge_pull_request(model.id, pr.num, comment=f"Verified against SHA256SUMS at {revision[:7]} and merged.")
-        steps = [int(p.read_text()) for p in local.rglob("latest_checkpointed_iteration.txt")]
-        ckpt = [str(p) for p in local.rglob(f"global_step_{max(steps)}") if p.is_dir()] if steps else []
+        steps = [int(p.read_text()) for p in local.rglob("latest_checkpointed_iteration.txt") if ".cache" not in p.parts]
+        ckpt = [str(p) for p in local.rglob(f"global_step_{max(steps)}") if p.is_dir() and ".cache" not in p.parts] if steps else []
         print(f"{head} verified, merged; newest checkpoint {ckpt[0] if ckpt else 'none'}")
