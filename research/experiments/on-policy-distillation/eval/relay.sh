@@ -30,7 +30,8 @@ for pass in stopped fresh; do
   for ((i = 0; i < n; i++)); do
     claim=$SET/claims/$i
     if [ -e "$claim" ]; then
-      if [ "$pass" != stopped ] || running "$(cat "$claim")"; then continue; fi
+      # a job's own claim, from before a requeue, counts as stopped: it takes its shard up again
+      if [ "$pass" != stopped ] || { [ "$(cat "$claim")" != "${SLURM_JOB_ID:-}" ] && running "$(cat "$claim")"; }; then continue; fi
     else
       [ "$pass" = fresh ] || continue
     fi
