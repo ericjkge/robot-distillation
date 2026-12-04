@@ -1,14 +1,18 @@
 # Lead notes: on-policy-distillation
 
-1. **Teacher low on Modal now** (the human, Dec 4 11:30: it must finish within
-   the next few days; O2 estimates Dec 11–18). Run all 8 low shards on Modal
-   at once, as the SFT evaluation ran (`modal/app.py`; same code afc54e3,
-   episodes and protocol as `eval/accuracy-teacher.sbatch` at low; the 27B on
-   2 × 48 GB or 1 × 80 GB per shard). Stream progress to a log you check each
-   turn. Once Modal records a shard's first episodes, cancel that shard's
-   queued O2 job; a Modal shard that fails goes back to O2. Report the cost;
-   if it would pass the $651 left, stop and put it under **Needs you**. This
-   comes before every other task.
+1. **Teacher low on O2, done within a few days** (the human, Dec 4 11:40;
+   **no Modal**: stop anything started there). O2 estimates Dec 11–18 now.
+   Make the jobs start sooner, same code, episodes and protocol:
+   - Short jobs backfill: measure low's time per episode (from any low
+     episodes already run, or one short pilot) and resubmit low as more,
+     smaller shards with `--time` near the measured need plus margin, not 12 h.
+   - More eligible nodes: let a shard run the 27B on one 80 GB A100 (TP 1) as
+     well as on 2 × 48 GB, whichever `gpu_quad`/`gpu_requeue` starts first
+     (copies racing, as before; cancel the loser).
+   - Slots: the queued OPD smoke (61720650–54) yields its job slots to low
+     until low is done; resubmit it after.
+   - Put low ahead of everything else of ours in the queue (`scontrol top`).
+   Report Slurm's new start estimates in your note.
 2. **Move into `interns/`.** As soon as no queued or running job reads the
    `research/` paths, move the note and run log into `interns/` in one commit
    and point the scripts at `interns/bin/submit` (`interns/README.md`).
