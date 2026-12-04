@@ -24,7 +24,12 @@ RECORDS = "/records"  # the volume
 CODE = "/root/robot-distillation"
 COMMIT = "afc54e3"  # main: the every-fifth evaluation (PR #12)
 SET = f"runs/accuracy-{COMMIT}/libero/sft-9b"  # in the volume, as on O2
-O2_SET = Path(f"/n/scratch/users/e/edk005/vla/on-policy-distillation/{SET}")
+O2_RUNS = Path("/n/scratch/users/e/edk005/vla/on-policy-distillation")
+# the evaluated models: their Hub repo and the files of the model in it (the OPD repo also holds the Cannon handoff)
+MODELS = {
+    "sft-9b": ("eddykang06/qwen3.5-9b-pear-libero-sft", "*"),
+    "opd-9b-cannon-step30": ("eddykang06/qwen3.5-9b-pear-libero-opd", "step30/*"),
+}
 CPUS = 24  # Ray's 2 for the replica, 16 simulators for 32 episodes at once, the data queue's 3 and its controller
 # Modal sets no USER, which PEAR's LIBERO server reads; NUM_CPUS is the reservation (nproc counts the host's)
 ENV = {"WORK_DIR": ENVS, "USER": "root", "MPLBACKEND": "Agg", "NUM_CPUS": str(CPUS)}
@@ -96,10 +101,12 @@ def gpu_check():
 
 
 @app.function(gpu="H100", cpu=CPUS, memory=163840, max_containers=4, timeout=12 * 3600, volumes={RECORDS: volume})
-def shard(i: int, episodes: int = 0):
+def shard(i: int, episodes: int = 0, name: str = "sft-9b"):
     """Shard i of 8: the episodes not yet recorded (the first `episodes` of them for a pilot), 32 at once, on local disk;
     its records and log reach the volume every 10 minutes and at the end, so a crash or the timeout loses at most 10."""
-    shard_dir = Path(RECORDS) / SET / f"shard-{i}-of-8"
+    shard_dir = Path(RECORDS) / SET.replace("sft-9b", name) / f"shard-{i}-of-8"
+    repo, files = MODELS[name]
+    model = f"/tmp/{name}" + ("/" + files.removesuffix("/*") if files != "*" else "")
     run = Path(f"/tmp/run/shard-{i}-of-8/attempt-modal")
     run.mkdir(parents=True)
     stop = threading.Event()
@@ -127,9 +134,9 @@ def shard(i: int, episodes: int = 0):
             {run}/episodes.json
         fi
         echo "== shard {i}: $(grep -o '"trial_id"' {run}/episodes.json | wc -l) episodes"
-        get() {{ {ENVS}/envs/verl/bin/hf download eddykang06/qwen3.5-9b-pear-libero-sft --local-dir /tmp/sft-9b > /dev/null; }}
+        get() {{ {ENVS}/envs/verl/bin/hf download {repo} --include '{files}' --local-dir /tmp/{name} > /dev/null; }}
         get || {{ sleep 60; get; }}  # a reset connection failed shard 0 once; the download resumes
-        LIBERO_SERVERS=16 EPISODES={run}/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=/tmp/sft-9b \\
+        LIBERO_SERVERS=16 EPISODES={run}/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL={model} \\
           RUN={run} bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=3
         """)
     finally:
@@ -138,13 +145,14 @@ def shard(i: int, episodes: int = 0):
 
 
 @app.local_entrypoint()
-def main(shards: str, episodes: int = 0):
+def main(shards: str, episodes: int = 0, name: str = "sft-9b"):
     """Uploads O2's records of these shards (so they are not rerun), then runs the shards, one H100 each."""
     ids = [int(i) for i in shards.split(",")]
     with volume.batch_upload(force=True) as batch:
         for i in ids:
-            for dump in (O2_SET / f"shard-{i}-of-8").glob("attempt-*/val_dumps/*.jsonl"):
-                batch.put_file(dump, f"/{SET}/{dump.relative_to(O2_SET)}")
+            o2_set = O2_RUNS / SET.replace("sft-9b", name)
+            for dump in (o2_set / f"shard-{i}-of-8").glob("attempt-*/val_dumps/*.jsonl"):
+                batch.put_file(dump, f"/{SET.replace('sft-9b', name)}/{dump.relative_to(o2_set)}")
     print(f"shards {ids}: O2's records uploaded; running" + (f" the first {episodes} episodes of each" if episodes else ""))
-    for i, result in zip(ids, shard.map(ids, kwargs={"episodes": episodes}, return_exceptions=True)):
+    for i, result in zip(ids, shard.map(ids, kwargs={"episodes": episodes, "name": name}, return_exceptions=True)):
         print(f"shard {i}: {'failed: ' + repr(result) if isinstance(result, Exception) else 'done'}")
