@@ -9,9 +9,13 @@
 set -euo pipefail
 OUT=/n/scratch/users/e/edk005/vla/on-policy-distillation/opd-prs
 mkdir -p "$OUT"
+# a pull is cut after an hour (a download can hang: 61744393 stalled after 51 GB) and retried at once, resuming its
+# partial files; otherwise the next pull is an hour later
 while true; do
-  /n/scratch/users/e/edk005/vla/on-policy-distillation/work/envs/verl/bin/python \
+  status=0
+  timeout 1h /n/scratch/users/e/edk005/vla/on-policy-distillation/work/envs/verl/bin/python \
     /n/data1/hms/dbmi/zitnik/lab/users/edk005/robot-distillation/.wt/on-policy-distillation/research/experiments/on-policy-distillation/opd/prs.py \
-    "$OUT" 2>&1 | grep -E '#[0-9]+ |Error' | tee -a "$OUT/prs.log" || true
-  sleep 3600
+    "$OUT" > "$OUT/last.out" 2>&1 || status=$?
+  grep -E '#[0-9]+ ' "$OUT/last.out" >> "$OUT/prs.log" || true
+  [ "$status" = 124 ] || sleep 3600
 done
