@@ -25,10 +25,17 @@ CODE = "/root/robot-distillation"
 COMMIT = "afc54e3"  # main: the every-fifth evaluation (PR #12)
 SET = f"runs/accuracy-{COMMIT}/libero/sft-9b"  # in the volume, as on O2
 O2_RUNS = Path("/n/scratch/users/e/edk005/vla/on-policy-distillation")
-# the evaluated models: their Hub repo and the files of the model in it (the OPD repo also holds the Cannon handoff)
+# the evaluated models: Hub repo, the model's files in it (the OPD repo also holds the Cannon handoff), revision, model
+# file, GPU, and the run's variables and overrides. The teacher as O2's eval/accuracy-teacher.sbatch runs it, but on one
+# H200 (TP 1: its 54 GB of weights and the KV cache fit), which changes no key of the protocol.
+STUDENT = ("configs/models/qwen3_5_9b.sh", "H100", "", "")
+TEACHER = ("mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only", "*", "63e96d966ad0af83f4eb63b79b94cadb06289bea",
+           "configs/models/teacher.sh", "H200", "TP=1")
 MODELS = {
-    "sft-9b": ("eddykang06/qwen3.5-9b-pear-libero-sft", "*"),
-    "opd-9b-cannon-step30": ("eddykang06/qwen3.5-9b-pear-libero-opd", "step30/*"),
+    "sft-9b": ("eddykang06/qwen3.5-9b-pear-libero-sft", "*", "main", *STUDENT),
+    "opd-9b-cannon-step30": ("eddykang06/qwen3.5-9b-pear-libero-opd", "step30/*", "main", *STUDENT),
+    "teacher-low": (*TEACHER, "+data.apply_chat_template_kwargs.reasoning_effort=low"),
+    "teacher-xhigh": (*TEACHER, ""),  # xhigh is the template's default, as in the SFT evaluation
 }
 CPUS = 24  # Ray's 2 for the replica, 16 simulators for 32 episodes at once, the data queue's 3 and its controller
 # Modal sets no USER, which PEAR's LIBERO server reads; NUM_CPUS is the reservation (nproc counts the host's)
@@ -105,7 +112,7 @@ def shard(i: int, episodes: int = 0, name: str = "sft-9b"):
     """Shard i of 8: the episodes not yet recorded (the first `episodes` of them for a pilot), 32 at once, on local disk;
     its records and log reach the volume every 10 minutes and at the end, so a crash or the timeout loses at most 10."""
     shard_dir = Path(RECORDS) / SET.replace("sft-9b", name) / f"shard-{i}-of-8"
-    repo, files = MODELS[name]
+    repo, files, revision, model_file, _, variables, overrides = MODELS[name]
     model = f"/tmp/{name}" + ("/" + files.removesuffix("/*") if files != "*" else "")
     run = Path(f"/tmp/run/shard-{i}-of-8/attempt-modal")
     run.mkdir(parents=True)
@@ -134,10 +141,10 @@ def shard(i: int, episodes: int = 0, name: str = "sft-9b"):
             {run}/episodes.json
         fi
         echo "== shard {i}: $(grep -o '"trial_id"' {run}/episodes.json | wc -l) episodes"
-        get() {{ {ENVS}/envs/verl/bin/hf download {repo} --include '{files}' --local-dir /tmp/{name} > /dev/null; }}
+        get() {{ {ENVS}/envs/verl/bin/hf download {repo} --revision {revision} --include '{files}' --local-dir /tmp/{name} > /dev/null; }}
         get || {{ sleep 60; get; }}  # a reset connection failed shard 0 once; the download resumes
-        LIBERO_SERVERS=16 EPISODES={run}/episodes.json MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL={model} \\
-          RUN={run} bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=3
+        {variables} LIBERO_SERVERS=16 EPISODES={run}/episodes.json MODEL_FILE={model_file} MODEL={model} \\
+          RUN={run} bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=3 {overrides}
         """)
     finally:
         stop.set()
@@ -154,5 +161,6 @@ def main(shards: str, episodes: int = 0, name: str = "sft-9b"):
             for dump in (o2_set / f"shard-{i}-of-8").glob("attempt-*/val_dumps/*.jsonl"):
                 batch.put_file(dump, f"/{SET.replace('sft-9b', name)}/{dump.relative_to(o2_set)}")
     print(f"shards {ids}: O2's records uploaded; running" + (f" the first {episodes} episodes of each" if episodes else ""))
-    for i, result in zip(ids, shard.map(ids, kwargs={"episodes": episodes, "name": name}, return_exceptions=True)):
+    run = shard.with_options(gpu=MODELS[name][4])
+    for i, result in zip(ids, run.map(ids, kwargs={"episodes": episodes, "name": name}, return_exceptions=True)):
         print(f"shard {i}: {'failed: ' + repr(result) if isinstance(result, Exception) else 'done'}")
