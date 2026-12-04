@@ -29,7 +29,7 @@ export HF_HOME=${HF_HOME:-$WORK_DIR/hf} HF_TOKEN_PATH=${HF_TOKEN_PATH:-$HOME/.ca
 export PATH=$WORK_DIR/toolchain/bin:$PATH CXX=$WORK_DIR/toolchain/bin/g++ CC=$WORK_DIR/toolchain/bin/gcc
 ROOT=${ROOT:-$HOME/robot-distillation}  # under sbatch this file runs from a copy
 cd "$ROOT"
-# the run's own settings (scripts/cannon/runs/*.env, copied to $RUN/run.env): the variables below and OVERRIDES, read
+# the run's own settings (scripts/cannon/settings/*.env, copied to $RUN/run.env): the variables below and OVERRIDES, read
 # by every launch of the run, relaunches included
 if [ -f "${RUN:?the run directory}/run.env" ]; then
   OVERRIDES=()
