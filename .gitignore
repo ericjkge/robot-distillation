@@ -1,3 +1,6 @@
 .wt/
 research/dashboard/
 __pycache__/
+paper/
+.obsidian/
+interns/ri.local.conf
