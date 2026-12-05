@@ -1,14 +1,20 @@
-"""Our evaluation is PEAR's LIBERO evaluation: on the same episodes, scripts/eval.sh composes, key for key, the config
-of PEAR's own recipe (examples/eval/eval_libero.sh, the protocol of the paper's Table 2: LIBERO's 2,000 episodes, one
-rollout each, xhigh effort, a 256k-token budget). The only differences allowed are the hardware's
-(configs/hardware/generic.sh: kernels and caches, not the protocol), the absolute paths of the same files, and this
-repository on the workers' path. By default it runs a fixed fifth of those episodes, the same for every model
-(configs/episodes/libero_every5.json)."""
+"""Our evaluation is PEAR's: on the same episodes, scripts/eval.sh composes, key for key, the config of PEAR's own
+recipe (examples/eval/eval_libero.sh, the protocol of the paper's Table 2: LIBERO's 2,000 episodes, one rollout each,
+xhigh effort, a 256k-token budget; examples/eval/eval_libero_pro.sh for LIBERO-Pro, Table 3). The only differences
+allowed are the hardware's (configs/hardware/generic.sh: kernels and caches, not the protocol), the absolute paths of
+the same files, and this repository on the workers' path. By default it runs a fixed subset of those episodes, the
+same for every model (configs/episodes/libero_every5.json, libero_pro_every10.json)."""
 
+import importlib.util
 import json
 import os
 import stat
 import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 import pytest
 from conftest import PEAR, ROOT
@@ -102,7 +108,7 @@ def under(key: str, prefixes) -> bool:
 
 @pytest.fixture
 def pear_recipe(verl_env, tmp_path):
-    """pear_recipe(**variables) -> the Hydra overrides PEAR's examples/eval/eval_libero.sh passes its evaluation."""
+    """pear_recipe(recipe, **variables) -> the Hydra overrides PEAR's examples/eval/<recipe> passes its evaluation."""
     stub = tmp_path / "pear_env"
     (stub / "bin").mkdir(parents=True)
     real_python = subprocess.run(["bash", "-c", "command -v python3"], capture_output=True, text=True).stdout.strip()
@@ -110,7 +116,7 @@ def pear_recipe(verl_env, tmp_path):
     python.write_text(STUB_PYTHON.format(python=real_python))
     python.chmod(python.stat().st_mode | stat.S_IEXEC)
 
-    def run(**variables) -> list[str]:
+    def run(recipe: str, **variables) -> list[str]:
         capture = tmp_path / "pear_capture"
         env = {
             "PATH": os.environ["PATH"],
@@ -124,7 +130,7 @@ def pear_recipe(verl_env, tmp_path):
             "VERL_CHANGE_IN_PROGRESS": "1",
             **{k: str(v) for k, v in variables.items()},
         }
-        script = PEAR / "examples" / "eval" / "eval_libero.sh"
+        script = PEAR / "examples" / "eval" / recipe
         result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, cwd=PEAR)
         assert result.returncode == 0, result.stderr + result.stdout
         return capture.read_bytes().decode().split("\0")[:-1]
@@ -133,18 +139,46 @@ def pear_recipe(verl_env, tmp_path):
 
 
 LIBERO_ALL = PEAR / "pear" / "envs" / "libero" / "configs" / "libero_all.json"
+PRO_ALL = PEAR / "pear" / "envs" / "libero_pro" / "configs" / "all.json"
 EVERY5 = ROOT / "configs" / "episodes" / "libero_every5.json"
+PRO_EVERY10 = ROOT / "configs" / "episodes" / "libero_pro_every10.json"
+# each benchmark: PEAR's recipe and its full episode set, the recipe's default
+BENCHES = {"libero": ("eval_libero.sh", LIBERO_ALL), "libero_pro": ("eval_libero_pro.sh", PRO_ALL)}
 
 
-def pear_config(pear_recipe, model: str):
-    args = pear_recipe(GPU="h100", MODEL=model, ROLLOUT_NNODES=1, EVAL_STEP=0)
+def pear_config(pear_recipe, model: str, recipe: str = "eval_libero.sh"):
+    args = pear_recipe(recipe, GPU="h100", MODEL=model, ROLLOUT_NNODES=1, EVAL_STEP=0)
     return compose_step("eval.sh", [a for a in args if not a.startswith("hydra.")])
 
 
+def pear_episodes(path) -> list[dict]:
+    """The episodes PEAR's dataset reads from an episode file (pear/agent_loop/dataset.py, its own range parsing), as
+    the env args each row starts from; its verl base class and the datasets package are stubbed."""
+    stubs = {
+        "datasets": SimpleNamespace(Dataset=SimpleNamespace(from_list=list)),
+        "verl.utils.dataset.rl_dataset": SimpleNamespace(RLHFDataset=object),
+    }
+    with mock.patch.dict(sys.modules, stubs):
+        spec = importlib.util.spec_from_file_location("pear_dataset", PEAR / "pear" / "agent_loop" / "dataset.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    dataset = object.__new__(module.EpisodeDataset)
+    dataset.data_files, dataset.max_samples = [str(path)], -1
+    dataset._read_files_and_tokenize()
+    episode_file = json.loads(Path(path).read_text())
+    for row in dataset.dataframe:
+        assert row["extra_info"]["tool_selection"] == [episode_file["env_class"]]
+        assert row["data_source"] == str(json.loads(row["extra_info"]["env"])[episode_file["data_source"]])
+    return [json.loads(row["extra_info"]["env"]) for row in dataset.dataframe]
+
+
+@pytest.mark.parametrize("bench", BENCHES)
 @pytest.mark.parametrize("gpu", ["h100", "generic"])
-def test_teacher_eval_is_pears_libero_recipe(run_step, pear_recipe, gpu):
-    _, ours = run_step("eval.sh", GPU=gpu, EPISODES=LIBERO_ALL, **TEACHER, **CLUSTER)
-    ours, theirs = comparable(compose_step("eval.sh", ours)), comparable(pear_config(pear_recipe, "/models/teacher"))
+def test_teacher_eval_is_pears_recipe(run_step, pear_recipe, gpu, bench):
+    recipe, episodes = BENCHES[bench]
+    _, ours = run_step("eval.sh", GPU=gpu, BENCH=bench, EPISODES=episodes, **TEACHER, **CLUSTER)
+    ours = comparable(compose_step("eval.sh", ours))
+    theirs = comparable(pear_config(pear_recipe, "/models/teacher", recipe))
     allowed = RUN_SPECIFIC | (HARDWARE if gpu == "generic" else {"actor_rollout_ref.rollout.n_gpus_per_node"})
     differ = sorted(k for k in set(ours) | set(theirs) if ours.get(k) != theirs.get(k) and not under(k, allowed))
     assert not differ, json.dumps({k: [ours.get(k), theirs.get(k)] for k in differ}, indent=1, default=str)
@@ -227,10 +261,33 @@ def test_default_episodes_are_every_fifth_initial_state(run_step):
     assert sorted({e["trial_id"] for e in episodes}) == list(range(0, 50, 5))
 
 
-def test_the_subset_changes_only_the_episodes(run_step):
-    """The default run and a run on all 2,000 episodes compose the same config but for the episode file."""
-    _, subset = run_step("eval.sh", GPU="generic", **STUDENT, **CLUSTER)
-    _, full = run_step("eval.sh", GPU="generic", EPISODES=LIBERO_ALL, **STUDENT, **CLUSTER)
+def test_libero_pro_default_episodes_are_every_tenth_initial_state(run_step):
+    """LIBERO-Pro by default runs every tenth of the 50 initial states per task (0, 10, ..., 40) under the four
+    perturbations of the paper's Table 3 (not "none", LIBERO's own tasks): 800 of PEAR's 10,000 episodes, 200 per
+    perturbation, 5 per task and perturbation, read alike by opd.episodes and PEAR's dataset."""
+    _, args = run_step("eval.sh", GPU="generic", BENCH="libero_pro", **STUDENT, **CLUSTER)
+    config = compose_step("eval.sh", args)
+    assert list(config.data.train_files) == list(config.data.val_files) == [str(PRO_EVERY10)]
+    every10, full = json.loads(PRO_EVERY10.read_text()), json.loads(PRO_ALL.read_text())
+    assert (every10["env_class"], every10["data_source"]) == (full["env_class"], full["data_source"])
+    episodes, all_episodes = expand(every10["env"]), expand(full["env"])
+    assert pear_episodes(PRO_EVERY10) == episodes and pear_episodes(PRO_ALL) == all_episodes
+    assert len(all_episodes) == 10000
+    keys = [json.dumps(e, sort_keys=True) for e in episodes]
+    intended = [
+        json.dumps(e, sort_keys=True) for e in all_episodes if e["perturbation"] != "none" and e["trial_id"] % 10 == 0
+    ]
+    assert len(keys) == len(set(keys)) == 800 and set(keys) == set(intended)
+    assert Counter(e["perturbation"] for e in episodes) == dict.fromkeys(["lan", "object", "swap", "task"], 200)
+    per_task = Counter((e["suite"], e["perturbation"], e["task_id"]) for e in episodes)
+    assert len(per_task) == 160 and set(per_task.values()) == {5}
+
+
+@pytest.mark.parametrize("bench", BENCHES)
+def test_the_subset_changes_only_the_episodes(run_step, bench):
+    """The default run and a run on the benchmark's full set compose the same config but for the episode file."""
+    _, subset = run_step("eval.sh", GPU="generic", BENCH=bench, **STUDENT, **CLUSTER)
+    _, full = run_step("eval.sh", GPU="generic", BENCH=bench, EPISODES=BENCHES[bench][1], **STUDENT, **CLUSTER)
     subset, full = comparable(compose_step("eval.sh", subset)), comparable(compose_step("eval.sh", full))
     differ = {k for k in set(subset) | set(full) if subset.get(k) != full.get(k)}
     assert differ == {"data.train_files", "data.val_files"}, sorted(differ)
