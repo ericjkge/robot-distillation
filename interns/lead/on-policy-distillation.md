@@ -8,8 +8,12 @@
    `configs/models/qwen3_5_9b.sh`, same shards, same precision as SFT (its
    config.json says bfloat16 but the weights are fp32: serve them as SFT's
    were served, and say which in your note). Queue it now so it gains age
-   priority, behind the teacher evals and alongside the OPD step-30
-   evaluation, within the job cap. Log it in the run log like SFT's, with the
+   priority. **As soon as possible** (the human, Dec 5 14:20): its jobs go to
+   the top of our pending queue (`scontrol top`), ahead of the OPD step-30
+   evaluation and pending teacher jobs; running jobs are left alone. **No new
+   `gpu`-partition jobs** for now (the human's fair share is shared with
+   other projects): `gpu_requeue`/`gpu_quad` only; the `gpu` jobs already
+   queued may stay. Log it in the run log like SFT's, with the
    per-suite tally, and compare it to SFT's 214/400 (53.5%) on the same
    episodes. Jennie's own quick eval (80 episodes, 50/80 vs SFT 40/80) is in
    `jenniepan/pear-libero-student-quick-eval`, for reference only.
