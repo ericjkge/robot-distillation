@@ -1,18 +1,15 @@
 # Lead notes: on-policy-distillation
 
-1. **Teacher low on O2, done within a few days** (the human, Dec 4 11:40;
-   **no Modal**: stop anything started there). O2 estimates Dec 11–18 now.
-   Make the jobs start sooner, same code, episodes and protocol:
-   - Short jobs backfill: measure low's time per episode (from any low
-     episodes already run, or one short pilot) and resubmit low as more,
-     smaller shards with `--time` near the measured need plus margin, not 12 h.
-   - More eligible nodes: let a shard run the 27B on one 80 GB A100 (TP 1) as
-     well as on 2 × 48 GB, whichever `gpu_quad`/`gpu_requeue` starts first
-     (copies racing, as before; cancel the loser).
-   - Slots: the queued OPD smoke (61720650–54) yields its job slots to low
-     until low is done; resubmit it after.
-   - Put low ahead of everything else of ours in the queue (`scontrol top`).
-   Report Slurm's new start estimates in your note.
+1. **Both teacher evals on O2's `gpu` partition now** (the human, Dec 5: no
+   Modal). The lead held the 8 queued `learned-hierarchy` jobs (61836512–15,
+   61836641, 61836686–88) at 05:52 Dec 5 with the human's approval; leave them
+   held until both teacher evals are done, then say so here or in your note so
+   the lead releases them. The per-user GPU-minute cap (12,000, GPUs x time
+   left) is now held only by 3 running `learned-hierarchy` jobs (~4,000), so
+   `gpu` takes ours: add `gpu` copies of the low and xhigh relaying jobs that
+   fit in the remaining ~8,000 (a 4 h 2-GPU low job is 480, a 12 h xhigh job
+   1,440), low first; keep the `gpu_requeue` ones racing and cancel the loser
+   of each pair. Report the new estimates.
 2. **Move into `interns/`.** As soon as no queued or running job reads the
    `research/` paths, move the note and run log into `interns/` in one commit
    and point the scripts at `interns/bin/submit` (`interns/README.md`).
