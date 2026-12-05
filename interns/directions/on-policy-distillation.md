@@ -1,6 +1,7 @@
 ---
 slug: on-policy-distillation
 status: active
+cluster: o2
 ---
 # on-policy-distillation
 
