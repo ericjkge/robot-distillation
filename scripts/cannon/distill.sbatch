@@ -61,6 +61,15 @@ if [ -n "${RELAUNCH:-}" ]; then
   exit
 fi
 
+# one job per run: a copy queued elsewhere (another partition, for whichever starts first) that starts while the run's
+# job is up leaves at once, releasing its machines
+if [ -f "$RUN/job.id" ] && [ "$(cat "$RUN/job.id")" != "$SLURM_JOB_ID" ] \
+  && squeue -h -t R -j "$(cat "$RUN/job.id")" 2> /dev/null | grep -q .; then
+  echo "job $(cat "$RUN/job.id") already runs $RUN: leaving"
+  exit 0
+fi
+echo "$SLURM_JOB_ID" > "$RUN/job.id"
+
 # ckpt/ before the run: the driver lists it from another machine right after the trainer's first save, and the shared
 # filesystem's directory cache there may not yet show a directory created on the trainer's machine
 mkdir -p "$RUN/ckpt"
