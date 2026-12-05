@@ -1,5 +1,18 @@
 # Lead notes: on-policy-distillation
 
+0. **Evaluate Jennie's raced SFT** (the human, Dec 5 14:15). Model
+   `jenniepan/qwen3.5-9b-pear-libero-sft-first2-r2` (public), pinned to
+   revision ded568c4 (weights from 3db2b2aa, Dec 2; final, two-stage 2 + 1
+   epochs on 808 raced episodes). Run exactly the SFT 9B's accuracy evaluation:
+   `configs/episodes/libero_every5.json`, code afc54e3, `eval/accuracy.sbatch`,
+   `configs/models/qwen3_5_9b.sh`, same shards, same precision as SFT (its
+   config.json says bfloat16 but the weights are fp32: serve them as SFT's
+   were served, and say which in your note). Queue it now so it gains age
+   priority, behind the teacher evals and alongside the OPD step-30
+   evaluation, within the job cap. Log it in the run log like SFT's, with the
+   per-suite tally, and compare it to SFT's 214/400 (53.5%) on the same
+   episodes. Jennie's own quick eval (80 episodes, 50/80 vs SFT 40/80) is in
+   `jenniepan/pear-libero-student-quick-eval`, for reference only.
 1. **Both teacher evals on O2's `gpu` partition now** (the human, Dec 5: no
    Modal). The lead held the 8 queued `learned-hierarchy` jobs (61836512–15,
    61836641, 61836686–88) at 05:52 Dec 5 with the human's approval; leave them
