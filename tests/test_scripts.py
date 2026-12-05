@@ -99,7 +99,7 @@ def test_user_overrides_replace_the_hardware_profile(run_step):
     ("bench", "episodes"),
     [
         ("libero", ROOT / "configs" / "episodes" / "libero_every5.json"),
-        ("libero_pro", PEAR / "pear" / "envs" / "libero_pro" / "configs" / "all.json"),
+        ("libero_pro", ROOT / "configs" / "episodes" / "libero_pro_every10.json"),
         ("libero_plus", PEAR / "pear" / "envs" / "libero_plus" / "configs" / "all.json"),
     ],
 )
