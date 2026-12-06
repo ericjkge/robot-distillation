@@ -1,0 +1,90 @@
+{
+ "libero xhigh": {
+  "run": "libero_xhigh.jsonl",
+  "episodes": 400,
+  "missing": 0,
+  "success_rate": 0.73,
+  "se": 0.0222,
+  "by_group": {
+   "suite=libero_10": 0.51,
+   "suite=libero_goal": 0.59,
+   "suite=libero_object": 0.96,
+   "suite=libero_spatial": 0.86
+  },
+  "not_in_pear": 0,
+  "intended": 400
+ },
+ "libero low run1": {
+  "run": "libero_low_run1.jsonl",
+  "episodes": 400,
+  "missing": 0,
+  "success_rate": 0.2025,
+  "se": 0.0201,
+  "by_group": {
+   "suite=libero_10": 0.05,
+   "suite=libero_goal": 0.16,
+   "suite=libero_object": 0.32,
+   "suite=libero_spatial": 0.28
+  },
+  "not_in_pear": 0,
+  "intended": 400
+ },
+ "libero low run2": {
+  "run": "libero_low_run2.jsonl",
+  "episodes": 400,
+  "missing": 0,
+  "success_rate": 0.24,
+  "se": 0.0214,
+  "by_group": {
+   "suite=libero_10": 0.02,
+   "suite=libero_goal": 0.17,
+   "suite=libero_object": 0.38,
+   "suite=libero_spatial": 0.39
+  },
+  "not_in_pear": 0,
+  "intended": 400
+ },
+ "libero_pro xhigh": {
+  "run": "libero_pro_xhigh.jsonl",
+  "episodes": 480,
+  "missing": 0,
+  "success_rate": 0.6167,
+  "se": 0.0222,
+  "by_group": {
+   "perturbation=lan": 0.75,
+   "perturbation=object": 0.6167,
+   "perturbation=swap": 0.5917,
+   "perturbation=task": 0.5083,
+   "suite=libero_10": 0.3917,
+   "suite=libero_goal": 0.4667,
+   "suite=libero_object": 0.8583,
+   "suite=libero_spatial": 0.75
+  },
+  "not_in_pear": 0,
+  "intended": 480
+ },
+ "libero_plus xhigh": {
+  "run": "libero_plus_xhigh.jsonl",
+  "episodes": 503,
+  "missing": 0,
+  "success_rate": 0.6064,
+  "se": 0.0218,
+  "by_group": {
+   "category=background": 0.717,
+   "category=camera": 0.65,
+   "category=language": 0.7179,
+   "category=layout": 0.6579,
+   "category=light": 0.6724,
+   "category=noise": 0.55,
+   "category=robot": 0.3333,
+   "suite=libero_10": 0.4206,
+   "suite=libero_goal": 0.4651,
+   "suite=libero_object": 0.8175,
+   "suite=libero_spatial": 0.7295
+  },
+  "full_suite_rate": 0.6055,
+  "full_suite_se": 0.0193,
+  "not_in_pear": 0,
+  "intended": 503
+ }
+}
