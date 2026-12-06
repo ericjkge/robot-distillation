@@ -28,7 +28,7 @@ distillation) avoids the compounding errors of imitating teacher trajectories al
 | 1. Teacher data | Run the teacher on LIBERO's four suites. Keep each successful episode's full multi-round context: images, reasoning and actions. | `scripts/collect.sh` |
 | 2. SFT | Fine-tune each student on the teacher's episodes, up to 25 per task (`src/opd/select_episodes.py`), with the loss on every generated token, in the same context format as at inference. | `scripts/sft.sh` |
 | 3. On-policy distillation | Starting from the SFT checkpoint, at each step the student runs 32 LIBERO episodes, the teacher scores every student token, and the student takes one policy-gradient step on the per-token reverse KL. There is no task reward. | `scripts/distill.sh` |
-| 4. Evaluation | Accuracy on LIBERO; generalization on LIBERO-Pro and LIBERO-Plus; speed (to be specified). Each on a fixed subset, the same for every model. | `scripts/eval.sh` |
+| 4. Evaluation | Accuracy on LIBERO; generalization on LIBERO-Pro and LIBERO-Plus; speed on LIBERO, one episode at a time on a fixed GPU. Each on a fixed subset, the same for every model. | `scripts/eval.sh` |
 
 The project is built on [PEAR](https://github.com/mit-han-lab/pear), which provides the LIBERO environments, the
 prompt format, the rollout and the trainer. Distillation uses the on-policy distillation of the
@@ -41,9 +41,10 @@ configs/
   models/       one file per model: its Hub repository and pinned revision
   hardware/     GPU profiles beyond PEAR's own H100 and GB300 recipes
   step/         each step's settings, an overlay on the PEAR or verl config it runs on
-patches/verl/   fixes to verl applied on top of PEAR's own (scripts/verl.sh; setup applies them)
+  episodes/     the evaluations' fixed episode sets; agent_loop_speed.yaml selects the speed run's timed agent loop
+patches/verl/   changes to verl applied on top of PEAR's own (scripts/verl.sh; setup applies them)
 scripts/        setup, one script per step, and the Ray launcher (run.sh, ray_node.sh)
-src/opd/        entry points, teacher-episode collection and the SFT dataset
+src/opd/        entry points, teacher-episode collection, the SFT dataset, the evaluation report and the timed loop
 third_party/    PEAR, pinned as a submodule
 ```
 
@@ -99,6 +100,7 @@ MODEL=<SFT checkpoint>,TEACHER=$M/Qwen3.8-27B-PEAR-LIBERO_only,RUN=$R/opd-9b scr
 # 4. evaluation (below), one run directory per model and benchmark: BENCH=libero (default), libero_pro or libero_plus
 MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=<model> RUN=$R/libero-9b bash scripts/run.sh scripts/eval.sh
 BENCH=libero_pro MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=<model> RUN=$R/libero_pro-9b bash scripts/run.sh scripts/eval.sh
+SPEED=1 GPU=<profile> MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL=<model> RUN=$R/speed-9b bash scripts/run.sh scripts/eval.sh
 ```
 
 Evaluation runs PEAR's protocol (its recipes `examples/eval/eval_libero.sh`, `eval_libero_pro.sh`,
@@ -115,7 +117,7 @@ the same episodes; the model's own sampling (temperature 1, as PEAR's) varies be
 | Accuracy | `libero` | `libero_every5.json`: initial states 0, 5, ..., 45 of every task; 400 of 2,000 | `success_rate` |
 | Generalization | `libero_pro` | `libero_pro_every20.json`: initial states 0, 20, 40 under `lan`, `object`, `swap`, `task` (Table 3; `none` is LIBERO's own tasks); 480 of 10,000 | `success_rate` |
 | Generalization | `libero_plus` | `libero_plus_every20.json`: a seeded random twentieth of each of the 28 blocks (suite x category); 503 of 10,030 | `full_suite_rate` |
-| Speed | to be specified | | |
+| Speed | `libero`, `SPEED=1` | `libero_speed80.json`: every task at initial states 0 and 25; 80 of 2,000, inside the 400 | `opd.report speed` |
 
 - **LIBERO-Pro:** its initial states show no order structure, so every twentieth is an unbiased choice; 3 per task and
   perturbation, so the plain mean is the full set's without weighting. Adding states 10 and 30 gives 800, if needed.
@@ -125,6 +127,24 @@ the same episodes; the model's own sampling (temperature 1, as PEAR's) varies be
   plain mean over the 503, `success_rate`, may differ from it by up to 0.74 points), about ±4.4 points (95%) at 50%: a
   bulk score, not per block or category. PEAR's `bad_tasks.json` (437 flagged variants) is unused by its code, so they
   stay in, as in its 10,030.
+- **Speed:** one run per model and effort measures, on the same 80 episodes, tokens per episode, time per episode and
+  decode speed, with rounds per episode, reasoning and answer tokens per round, each round's time split (queue,
+  prefill, decode, simulator), end reasons and success; mean, median and 90th percentile per episode. Fixed for every
+  run, so that the runs compare:
+  - H100 80 GB, the teacher on 2 GPUs (TP2) and each student on 1 (`SPEED_TP` in its model file): each model on the
+    fewest GPUs that hold its weights and a full 260k-token session.
+  - One episode at a time per replica (`SESSIONS_PER_REPLICA=1`), vLLM's prefix cache on (a session's next round
+    prefills only its new tokens, as PEAR serves a robot), no LMCache, no speculative decoding, BF16; the protocol
+    otherwise the accuracy run's, key for key (`tests/test_eval_protocol.py`).
+  - Exclusive nodes and a fixed number of CPUs per replica (the simulator runs on them): the submission's to set.
+  - The GPU profile (`GPU=`: PEAR's H100 kernels or `generic`, vLLM's own) is chosen by whoever runs the speed
+    evaluation, once, and must be the same for every speed run: `speed.json` records it with the GPU's name, and `opd.report speed --vs` refuses runs
+    timed on another.
+
+  Each round's times are vLLM's engine timestamps for the request (patch 0047), from its arrival; server start,
+  model load and graph capture are outside every episode. PEAR reports no time per episode: its decode speeds (747
+  tokens/s on one GB300) are of NVFP4 weights with a DFlash2 drafter, one session on one device, and its seconds per
+  round are those speeds over its thinking tokens per round. This protocol is ours.
 - **Resources:** a run may fit `SESSIONS_PER_REPLICA` (episodes at once per replica; 8 keeps the 9B's contexts in a
   48 GB GPU) and the storage units to its machines; `tests/test_eval_protocol.py` checks that these change no key of
   the protocol. The time per episode of such runs depends on their machines and concurrency, so it is not a speed
@@ -136,7 +156,7 @@ default `GPU=generic` for it: it fits the teacher on two GPUs of 48 GB or more.
 
 Evaluation writes per-episode records to `$RUN/val_dumps/eval_<step>.jsonl` and success rates to
 `eval_<step>_summary.json`, with 256,000 response tokens per episode as in PEAR's evaluation (training uses 160,000).
-`tests/test_eval_protocol.py` checks that, on the same episodes, it composes the config of PEAR's own recipe (`examples/eval/eval_libero.sh`, `eval_libero_pro.sh`, `eval_libero_plus.sh`) key for key, apart from the hardware profile's kernels and caches, and that the defaults are the intended subsets: LIBERO's every-fifth 400 of the paper's 2,000, LIBERO-Pro's every-twentieth 480, LIBERO-Plus's random twentieth 503 (rebuilt from PEAR's `all.json` by its rule), read alike by PEAR's dataset.
+`tests/test_eval_protocol.py` checks that, on the same episodes, it composes the config of PEAR's own recipe (`examples/eval/eval_libero.sh`, `eval_libero_pro.sh`, `eval_libero_plus.sh`) key for key, apart from the hardware profile's kernels and caches, and that the defaults are the intended subsets: LIBERO's every-fifth 400 of the paper's 2,000, LIBERO-Pro's every-twentieth 480, LIBERO-Plus's random twentieth 503 (rebuilt from PEAR's `all.json` by its rule), the speed run's 80, read alike by PEAR's dataset; and that a speed run differs from the accuracy run only in its timing setup.
 
 - **Other reasoning effort:** add `+data.apply_chat_template_kwargs.reasoning_effort=low`.
 - **Large sets:** split across resumable jobs with `python -m opd.episodes <episode file> <run dir> --shard i/n`.
@@ -146,6 +166,8 @@ Evaluation writes per-episode records to `$RUN/val_dumps/eval_<step>.jsonl` and 
 python -m opd.report summary $R/libero-9b --episodes configs/episodes/libero_every5.json --tokenizer $M/Qwen3.5-9B \
   [--vs $R/libero-sft-9b]
 python -m opd.report plot $R/plots $R/libero-9b $R/libero-sft-9b   # needs matplotlib
+python -m opd.report speed $R/speed-9b --episodes configs/episodes/libero_speed80.json --tokenizer $M/Qwen3.5-9B \
+  [--vs $R/speed-teacher-xhigh]
 ```
 
 **Bonus: general capability.** `scripts/eval_general.sh` runs PEAR's general-capability evaluation unchanged (nine

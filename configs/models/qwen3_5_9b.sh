@@ -3,6 +3,7 @@
 # a 9B model needs no tensor parallelism, so one replica per GPU. It renders its prompts with the teacher's chat
 # template, which writes the reasoning effort into the system prompt, so that its prompts match the teacher's.
 TP=${TP:-1}
+SPEED_TP=1  # a speed run's tensor parallelism (scripts/eval.sh SPEED=1): one GPU, as the accuracy runs
 # shellcheck source=../../third_party/pear/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh
 source "$PEAR/examples/models/qwen3_8_27b_pear/qwen3_8_27b.sh"
 # after PEAR's file, which names its own base model: scripts/setup.sh reads these two lines

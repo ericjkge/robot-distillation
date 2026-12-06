@@ -1,0 +1,4 @@
+# actor_rollout_ref.rollout.agent.agent_loop_config_path of a speed run (scripts/eval.sh SPEED=1): PEAR's agent loop
+# (pear/agent_loop/config.yaml) under its own name, timed (src/opd/speed.py)
+- name: pear_agent
+  _target_: opd.speed.TimedPearAgentLoop

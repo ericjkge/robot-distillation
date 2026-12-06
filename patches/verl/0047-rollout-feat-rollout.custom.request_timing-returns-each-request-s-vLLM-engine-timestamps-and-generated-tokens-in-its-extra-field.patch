@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: pear <pear@localhost>
+Date: Mon, 17 Sep 2001 00:00:00 +0000
+Subject: [PATCH] [rollout] feat: rollout.custom.request_timing returns each
+ request's vLLM engine timestamps and generated tokens in its extra fields
+
+---
+ verl/workers/rollout/vllm_rollout/vllm_async_server.py | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/verl/workers/rollout/vllm_rollout/vllm_async_server.py b/verl/workers/rollout/vllm_rollout/vllm_async_server.py
+index 3169e2761ccfe21f8d72e46f294f45ef4f2c1142..e1211d063fcf72650f3c4a227b7ee9ce4c1b69fa 100644
+--- a/verl/workers/rollout/vllm_rollout/vllm_async_server.py
++++ b/verl/workers/rollout/vllm_rollout/vllm_async_server.py
+@@ -713,6 +713,13 @@ class vLLMHttpServer:
+         # Prefix-cache hit count for this request; consumers surface it as
+         # OpenAI usage.prompt_tokens_details.cached_tokens.
+         extra_fields["num_cached_tokens"] = getattr(final_res, "num_cached_tokens", None)
++        # the request's engine timestamps (vLLM's RequestStateStats: queued, scheduled, first and last token, monotonic)
++        # and generated tokens, for a timed run: rollout.custom.request_timing, off by default
++        if (self.config.custom or {}).get("request_timing") and final_res.metrics is not None:
++            extra_fields["request_timing"] = {
++                key: getattr(final_res.metrics, key)
++                for key in ("queued_ts", "scheduled_ts", "first_token_ts", "last_token_ts", "num_generation_tokens")
++            }
+         extract_prompt_logprobs(
+             output=final_res,
+             num_prompt_logprobs=sampling_params.prompt_logprobs,
