@@ -146,6 +146,7 @@ EVERY5 = ROOT / "configs" / "episodes" / "libero_every5.json"
 PRO_EVERY20 = ROOT / "configs" / "episodes" / "libero_pro_every20.json"
 PLUS_ALL = PEAR / "pear" / "envs" / "libero_plus" / "configs" / "all.json"
 PLUS_EVERY20 = ROOT / "configs" / "episodes" / "libero_plus_every20.json"
+SPEED80 = ROOT / "configs" / "episodes" / "libero_speed80.json"
 # each benchmark: PEAR's recipe and its full episode set, the recipe's default
 BENCHES = {
     "libero": ("eval_libero.sh", LIBERO_ALL),
@@ -323,3 +324,73 @@ def test_the_subset_changes_only_the_episodes(run_step, bench):
     subset, full = comparable(compose_step("eval.sh", subset)), comparable(compose_step("eval.sh", full))
     differ = {k for k in set(subset) | set(full) if subset.get(k) != full.get(k)}
     assert differ == {"data.train_files", "data.val_files"}, sorted(differ)
+
+
+def test_speed_episodes_are_every_task_at_initial_states_0_and_25():
+    """The speed run's 80 episodes: each of LIBERO's 40 tasks at initial states 0 and 25, inside the accuracy run's 400
+    (so the same episodes' success is known) and PEAR's 2,000, read alike by opd.episodes and PEAR's dataset."""
+    speed, every5, full = (json.loads(path.read_text()) for path in (SPEED80, EVERY5, LIBERO_ALL))
+    assert (speed["env_class"], speed["data_source"]) == (full["env_class"], full["data_source"])
+    episodes = expand(speed["env"])
+    assert pear_episodes(SPEED80) == episodes
+    keys = {json.dumps(e, sort_keys=True) for e in episodes}
+    assert len(episodes) == len(keys) == 80
+    assert keys <= {json.dumps(e, sort_keys=True) for e in expand(every5["env"])}
+    assert keys <= {json.dumps(e, sort_keys=True) for e in expand(full["env"])}
+    per_task = Counter((e["suite"], e["task_id"]) for e in episodes)
+    assert len(per_task) == 40 and set(per_task.values()) == {2}
+    assert {e["trial_id"] for e in episodes} == {0, 25}
+
+
+@pytest.mark.parametrize("gpu", ["generic", "h100"])
+@pytest.mark.parametrize(("model", "tp"), [(TEACHER, 2), (STUDENT, 1)])
+def test_speed_run_differs_from_accuracy_run_only_in_its_timing_setup(run_step, gpu, model, tp):
+    """SPEED=1 is the accuracy run's protocol key for key, but for its episodes (the 80), one session per replica,
+    the model's own tensor parallelism (teacher 2, student 1, whatever the GPU profile), LMCache off, the request
+    timing (patch 0047) and the timed agent loop; vLLM's prefix cache stays on and nothing decodes speculatively."""
+    _, accuracy = run_step("eval.sh", GPU=gpu, **model, **CLUSTER)
+    _, speed = run_step("eval.sh", GPU=gpu, SPEED=1, **model, **CLUSTER)
+    accuracy, speed = comparable(compose_step("eval.sh", accuracy)), comparable(compose_step("eval.sh", speed))
+    differ = {k for k in set(accuracy) | set(speed) if accuracy.get(k) != speed.get(k)}
+    timing = {
+        "data.train_files",
+        "data.val_files",
+        "run_sizes.sessions_per_replica",
+        "actor_rollout_ref.rollout.tensor_model_parallel_size",
+        "actor_rollout_ref.rollout.custom.request_timing",
+        "actor_rollout_ref.rollout.agent.agent_loop_config_path",
+    }
+    lmcache = {
+        k for k in differ if k.startswith("actor_rollout_ref.rollout.custom.lmcache")
+    }  # on in PEAR's H100 recipe
+    assert differ - lmcache <= timing, sorted(differ - lmcache - timing)
+    assert speed["data.train_files"] == speed["data.val_files"] == [str(SPEED80)]
+    assert speed["run_sizes.sessions_per_replica"] == 1
+    assert speed["actor_rollout_ref.rollout.tensor_model_parallel_size"] == tp
+    assert speed["actor_rollout_ref.rollout.custom.request_timing"] is True
+    assert speed["actor_rollout_ref.rollout.custom.lmcache.enable"] is False
+    assert speed["actor_rollout_ref.rollout.enable_prefix_caching"] is True
+    assert speed["actor_rollout_ref.rollout.engine_kwargs.vllm.disable_log_stats"] is False  # vLLM fills its timings
+    assert speed["actor_rollout_ref.rollout.agent.agent_loop_config_path"] == str(
+        ROOT / "configs/agent_loop_speed.yaml"
+    )
+    assert (
+        speed["actor_rollout_ref.model.mtp.enable"] is False
+        and speed["actor_rollout_ref.model.mtp.enable_rollout"] is False
+    )
+    assert not [k for k in speed if k.startswith("actor_rollout_ref.rollout.engine_kwargs") and "speculative" in k]
+    # the accuracy run carries no timing and PEAR's agent loop
+    assert "actor_rollout_ref.rollout.custom.request_timing" not in accuracy
+    assert accuracy["actor_rollout_ref.rollout.agent.agent_loop_config_path"] == str(
+        PEAR / "pear/agent_loop/config.yaml"
+    )
+
+
+def test_speed_agent_loop_is_pears_under_its_own_name():
+    """The timed loop replaces PEAR's under the name the rows default to (rollout.agent.default_agent_loop)."""
+    pears, ours = (
+        OmegaConf.load(p) for p in (PEAR / "pear/agent_loop/config.yaml", ROOT / "configs/agent_loop_speed.yaml")
+    )
+    assert [e.name for e in ours] == [e.name for e in pears] == ["pear_agent"]
+    assert pears[0]._target_ == "pear.agent_loop.agent_loop.PearAgentLoop"
+    assert ours[0]._target_ == "opd.speed.TimedPearAgentLoop"

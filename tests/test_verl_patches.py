@@ -44,3 +44,13 @@ def test_an_untied_lm_head_stays_in_the_root_unit():
     assert untied.model.embed_tokens in targets and all(layer in targets for layer in untied.model.layers)
     tied = Toy(tie=True)  # shared with the embedding: both in the root unit, as before
     assert tied.lm_head not in select(tied, ["Layer"]) and tied.model.embed_tokens not in select(tied, ["Layer"])
+
+
+def test_request_timing_is_returned_only_when_asked():
+    """0047: verl's vLLM server returns each request's engine timestamps and generated tokens as request_timing only
+    under rollout.custom.request_timing (a speed run), so an accuracy run's records are unchanged."""
+    source = (VERL_SRC / "verl" / "workers" / "rollout" / "vllm_rollout" / "vllm_async_server.py").read_text()
+    gate = 'if (self.config.custom or {}).get("request_timing") and final_res.metrics is not None:'
+    assert source.count(gate) == 1 and source.count('extra_fields["request_timing"]') == 1
+    for key in ("queued_ts", "scheduled_ts", "first_token_ts", "last_token_ts", "num_generation_tokens"):
+        assert f'"{key}"' in source.split(gate)[1].split("extract_prompt_logprobs")[0]

@@ -1,5 +1,6 @@
 """The step scripts: the Hydra overrides each one composes, for every step, hardware profile and benchmark."""
 
+import json
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -165,6 +166,36 @@ def test_an_unknown_benchmark_stops_the_evaluation(verl_env, tmp_path):
     env.update({k: str(v) for k, v in STEPS["eval.sh"].items()}, BENCH="libero-plus")
     result = subprocess.run(["bash", str(ROOT / "scripts" / "eval.sh")], env=env, capture_output=True, text=True)
     assert result.returncode != 0 and "BENCH=libero-plus" in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("setting", "message"),
+    [
+        ({"BENCH": "libero_pro"}, "SPEED=1 times LIBERO"),
+        ({"SESSIONS_PER_REPLICA": "4"}, "one session per replica"),
+        ({"MODEL_FILE": str(MODELS / "teacher.sh"), "SPEED_TP": ""}, "SPEED_TP"),
+    ],
+)
+def test_a_speed_run_refuses_another_setup(verl_env, tmp_path, setting, message):
+    """A speed run times LIBERO's 80, one session per replica, on its model file's tensor parallelism: anything else
+    stops it before it starts."""
+    env = {"PATH": "/usr/bin:/bin", "WORK_DIR": str(tmp_path), "VERL_ENV": str(verl_env), "RUN": str(tmp_path / "r")}
+    env.update({k: str(v) for k, v in STEPS["eval.sh"].items()}, SPEED="1", **setting)
+    if setting.get("SPEED_TP") == "":  # a model file without SPEED_TP: a copy of the teacher's without that line
+        file = tmp_path / "model.sh"
+        file.write_text(
+            "\n".join(line for line in (MODELS / "teacher.sh").read_text().splitlines() if "SPEED_TP" not in line)
+        )
+        env["MODEL_FILE"] = str(file)
+    result = subprocess.run(["bash", str(ROOT / "scripts" / "eval.sh")], env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and message in result.stderr, result.stderr
+
+
+def test_a_speed_run_records_what_its_times_depend_on(run_step, tmp_path):
+    """speed.json: the GPU profile, the GPU's name and the tensor parallelism, which opd.report speed compares."""
+    run_step("eval.sh", SPEED=1, GPU="h100", **STEPS["eval.sh"])
+    setup = json.loads((tmp_path / "run" / "speed.json").read_text())
+    assert setup["gpu"] == "h100" and setup["tp"] == 1 and setup["gpu_name"]
 
 
 @pytest.mark.parametrize("model_file", sorted(MODELS.glob("*.sh")), ids=lambda path: path.stem)
