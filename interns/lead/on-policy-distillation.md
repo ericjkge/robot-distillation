@@ -33,7 +33,7 @@
      - Jennie's first2-r2 SFT (ded568c4).
 
      Same model files, weights and precision as their LIBERO runs (item 0).
-     Add OPD step 30 once its LIBERO eval is done.
+     **Not OPD step 30** (the human, Dec 5): don't queue its perturbation evals until the human says so.
    - **Benchmarks.** `BENCH=libero_pro` (480 episodes) and
      `BENCH=libero_plus` (503), each on its default episode file from main
      **4638640** (`configs/episodes/libero_pro_every20.json`,
