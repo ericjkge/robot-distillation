@@ -71,3 +71,20 @@
    Leave its partial records where they are. Give the freed slots to the
    perturbation evals (item 4). Don't evaluate step 30 on anything unless the
    human asks.
+6. **More capacity, guarded fair share** (the human, Dec 5 21:55: lift the job
+   cap and allow the other partitions, without tanking fair share). The cap is
+   now **32** jobs per direction (`interns/ri.conf`). Item 0's "no new `gpu`"
+   rule is lifted, within these limits:
+   - **Partitions.** Submit the waiting perturbation jobs (item 4's order) on
+     `gpu_requeue` and `gpu_quad`, and `gpu` within its floor below.
+     - BF16-capable cards only: L40S, A40, A6000, A100. Not RTX 8000 or V100.
+     - Put the long teacher-xhigh and first2-r2 shards on `gpu_quad`, which is
+       never preempted.
+   - **Fair-share floor.** Check `sshare -U -u $USER` (FairShare; 0.189 at
+     21:50 Dec 5) before each batch of submissions:
+     - **New `gpu` jobs only while FairShare ≥ 0.15.**
+     - **No new jobs on any partition below 0.10.** Running jobs are left
+       alone.
+     - Log FairShare in your note with each batch.
+     - If it drops below 0.12, tell the lead in your note.
+   - Don't re-add the OPD step-30 evaluation (item 5).
