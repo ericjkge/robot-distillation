@@ -24,3 +24,45 @@
    `research/` paths, move the note and run log into `interns/` in one commit
    and point the scripts at `interns/bin/submit` (`interns/README.md`).
 3. **Checkpoint choice.** Fixed update count, not validation score (done).
+4. **Perturbation evals, queue all now** (the human, Dec 5 20:45: "queue
+   everything and try to get it to run asap"). Four models × two benchmarks:
+   - **Models.**
+     - Teacher at xhigh, the template's default.
+     - Teacher at low, `+data.apply_chat_template_kwargs.reasoning_effort=low`.
+     - SFT 9B.
+     - Jennie's first2-r2 SFT (ded568c4).
+
+     Same model files, weights and precision as their LIBERO runs (item 0).
+     Add OPD step 30 once its LIBERO eval is done.
+   - **Benchmarks.** `BENCH=libero_pro` (480 episodes) and
+     `BENCH=libero_plus` (503), each on its default episode file from main
+     **4638640** (`configs/episodes/libero_pro_every20.json`,
+     `libero_plus_every20.json`). Pin that commit for these runs. Nothing else
+     changes: PEAR's protocol, 256k tokens, `scripts/eval.sh`.
+     `tests/test_eval_protocol.py` covers it, and the README on main
+     describes it.
+   - **Install first.** Install the simulators into your `WORK_DIR` with a
+     CPU job: `bash third_party/pear/scripts/install.sh libero_pro`, then
+     `libero_plus`, which brings ImageMagick. Before queueing GPU work, run
+     one CPU smoke episode per benchmark if PEAR offers one.
+   - **Queue.**
+     - Order: in the pending queue, behind the LIBERO jobs already there:
+       SFT 9B, teacher xhigh, first2-r2, teacher low. Within each model, Pro
+       before Plus.
+     - Partitions: `gpu_requeue`/`gpu_quad` only, no new `gpu` jobs.
+     - Shards: resumable (`python -m opd.episodes ... --shard i/n`), relaying
+       as your LIBERO jobs do, filling every free slot under the 16-job cap.
+     - Run directories: one per model and benchmark, e.g.
+       `runs/perturbation-4638640/<bench>/<model>`.
+   - **Score.** `python -m opd.report summary <run dir> --episodes <the
+     episode file> --tokenizer ...`.
+     - LIBERO-Pro: `success_rate`.
+     - LIBERO-Plus: `full_suite_rate`, the size-weighted, unbiased bulk
+       score.
+     - Count a score only when `missing` is 0.
+
+     Log each in the run log with the episodes and the commit.
+   - **Report in your note.** The queue plan with estimated start and finish
+     per model, and what limits it (slots, partitions, the GPU-minute cap).
+     The human is looking for more compute (Kempner, Modal), so say early
+     which runs O2 can't finish by Dec 10.
