@@ -11,8 +11,6 @@ This project asks whether a smaller student, trained to imitate the teacher on t
 can keep the teacher's success at a fraction of its time per episode. Training on the student's own states (on-policy
 distillation) avoids the compounding errors of imitating teacher trajectories alone.
 
-Project page: <https://ericjkge.github.io/robot-distillation>
-
 - **Teacher:** [Qwen3.8-27B-PEAR-LIBERO_only](https://huggingface.co/mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only)
 - **Students:** [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) and [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B). They share the teacher's tokenizer and use
   its chat template, which sets the reasoning effort in the system prompt, so a student's prompts match the teacher's
