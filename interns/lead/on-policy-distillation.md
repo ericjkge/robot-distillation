@@ -127,3 +127,8 @@
      `eddykang06/qwen3.5-9b-pear-libero-opd-compressed`.
    - **Then.** Evaluate it on `libero_every5` exactly as SFT, top of the
      queue.
+8. **OPD from SFT continues on Cannon** (the human, Dec 6). The Cannon run
+   from our SFT (Sophie's step 30 → 100, main's `opd-9b-a100.env`) is running
+   now. Don't start another OPD-from-SFT run. When its update-100 checkpoint
+   lands on the Hub, evaluate it on `libero_every5` exactly as SFT (top of the
+   queue), then LIBERO-Pro and LIBERO-Plus.
