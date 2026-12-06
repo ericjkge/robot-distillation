@@ -101,8 +101,10 @@
        teacher floor (main's masked k1 + patch 0046).
      - Train episodes: 4 suites × 10 tasks × initial states 0–39, as Sophie's
        run.
-     - Changes, and only these: `STEPS=30`, and `trainer.save_freq=1` so a
-       preemption loses at most one update.
+     - Changes, and only these: `STEPS=100` (the human, Dec 6: 100 updates in
+       total is the goal), and `trainer.save_freq=1` so a preemption loses at
+       most one update. Keep `trainer.max_actor_ckpt_to_keep` so that update
+       30 stays on disk.
      - Code: a pinned main commit.
    - **Placement.** One-machine jobs through `scripts/ray_job.sh` (O2 allows
      one node per job), with `--gres=gpu:a100:4` on 80 GB nodes:
@@ -113,12 +115,15 @@
      newest pending (never running) perturbation jobs; they come back through
      the loop. OPD jobs are exempt from the fair-share floor once running
      (log FairShare as usual).
-   - **Checkpoint.** Update 30 is the one evaluated. If it isn't reached by
-     Dec 9 08:00, take the last checkpoint by the clock. Never choose by
-     validation score.
+   - **Checkpoints.** Two fixed counts, never chosen by validation score:
+     - **Update 30,** evaluated as soon as it exists, for the Dec 11 report.
+       If it isn't reached by Dec 9 08:00, take the last checkpoint by the
+       clock.
+     - **Update 100,** the run's end, evaluated when reached.
+     - Keep both (copy update 30 aside before rotation deletes it).
    - **Log.** Per-update time (the first update is O2's first OPD run: report
      time, memory and finite losses as soon as it lands), GPU-hours, and
-     upload the update-30 checkpoint to
+     upload the update-30 and update-100 checkpoints to
      `eddykang06/qwen3.5-9b-pear-libero-opd-compressed`.
    - **Then.** Evaluate it on `libero_every5` exactly as SFT, top of the
      queue.
