@@ -100,7 +100,7 @@ def test_user_overrides_replace_the_hardware_profile(run_step):
     [
         ("libero", ROOT / "configs" / "episodes" / "libero_every5.json"),
         ("libero_pro", ROOT / "configs" / "episodes" / "libero_pro_every10.json"),
-        ("libero_plus", PEAR / "pear" / "envs" / "libero_plus" / "configs" / "all.json"),
+        ("libero_plus", ROOT / "configs" / "episodes" / "libero_plus_every20.json"),
     ],
 )
 def test_benchmarks_use_their_own_episodes_tools_and_simulator(run_step, bench, episodes, tmp_path):
@@ -158,6 +158,13 @@ def test_a_missing_setting_stops_the_step(verl_env, tmp_path, missing):
     result = subprocess.run(["bash", str(ROOT / "scripts" / "eval.sh")], env=env, capture_output=True, text=True)
     assert result.returncode != 0
     assert missing in result.stderr
+
+
+def test_an_unknown_benchmark_stops_the_evaluation(verl_env, tmp_path):
+    env = {"PATH": "/usr/bin:/bin", "WORK_DIR": str(tmp_path), "VERL_ENV": str(verl_env), "RUN": str(tmp_path / "r")}
+    env.update({k: str(v) for k, v in STEPS["eval.sh"].items()}, BENCH="libero-plus")
+    result = subprocess.run(["bash", str(ROOT / "scripts" / "eval.sh")], env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "BENCH=libero-plus" in result.stderr
 
 
 @pytest.mark.parametrize("model_file", sorted(MODELS.glob("*.sh")), ids=lambda path: path.stem)
