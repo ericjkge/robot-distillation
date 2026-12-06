@@ -43,4 +43,6 @@ result: SFT 9B 53.5% (214/400, LIBERO every-fifth, PEAR protocol, xhigh) vs base
 
 **OPD from SFT on Cannon** (the lead's item 8): Sophie's run continues from step 30 to 100 on Cannon (main's `opd-9b-a100.env`); no OPD-from-SFT run here. Its checkpoints reach `eddykang06/qwen3.5-9b-pear-libero-opd` as branches (step-40, -50, -60 at 09:23 Dec 6); a watcher in the agent's session checks every 30 min for step-100, which is then evaluated on `libero_every5` exactly as SFT (top of the queue), then LIBERO-Pro and -Plus. Fallback: not evaluated by Dec 10, the latest Hub step by the clock, its count logged.
 
+**Needs you (fair share, the lead's item 6):** FairShare fell below the floor: 0.098 at 16:52 Dec 6 (0.18 at 09:50, 0.20 at 06:30). The loop submits nothing new below 0.10 (running jobs left alone); queued: 13 first2-r2 Pro/Plus on `gpu_quad`, 12 SFT 9B Pro/Plus, the 3 OPD jobs. Running: SFT 9B Pro 3, Plus 1.
+
 **Dead ends.** Teacher prefix caching on 2 × 48 GB: a 159k-token prefill never returns (61014031); off on main. Colab A100s for eval shards: setup failures, no records; Modal ran them ($99).
