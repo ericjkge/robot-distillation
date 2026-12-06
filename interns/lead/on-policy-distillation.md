@@ -66,3 +66,8 @@
      per model, and what limits it (slots, partitions, the GPU-minute cap).
      The human is looking for more compute (Kempner, Modal), so say early
      which runs O2 can't finish by Dec 10.
+5. **Stop the OPD step-30 LIBERO evaluation** (the human, Dec 5). Cancel its
+   jobs (61906049–50, and any queued or relaying successors) and requeue none.
+   Leave its partial records where they are. Give the freed slots to the
+   perturbation evals (item 4). Don't evaluate step 30 on anything unless the
+   human asks.
