@@ -88,3 +88,37 @@
      - Log FairShare in your note with each batch.
      - If it drops below 0.12, tell the lead in your note.
    - Don't re-add the OPD step-30 evaluation (item 5).
+7. **OPD from first2-r2 on O2's A100s, now** (the human, Dec 6 08:40: "run as
+   much as you can starting now"). The brief now covers it (OPD from Jennie's
+   compressed SFT).
+   - **Model.** Student `jenniepan/qwen3.5-9b-pear-libero-sft-first2-r2` at
+     ded568c4 (already in `$RI_SCRATCH/models/sft-9b-first2-r2`, served as on
+     LIBERO).
+   - **Settings identical to the other OPD runs.**
+     - Main's `scripts/cannon/settings/opd-9b-a100.env` layout: 3 machines × 4
+       A100 80 GB; trainer 4, teacher 4 (two TP2 replicas), rollout 4.
+     - Batch 32, lr 1e-6, k1, on-policy only, validation every 10, the −20
+       teacher floor (main's masked k1 + patch 0046).
+     - Train episodes: 4 suites × 10 tasks × initial states 0–39, as Sophie's
+       run.
+     - Changes, and only these: `STEPS=30`, and `trainer.save_freq=1` so a
+       preemption loses at most one update.
+     - Code: a pinned main commit.
+   - **Placement.** One-machine jobs through `scripts/ray_job.sh` (O2 allows
+     one node per job), with `--gres=gpu:a100:4` on 80 GB nodes:
+     - the trainer on `gpu_quad`'s A100 node, which never preempts, if it
+       starts sooner;
+     - otherwise all three on `gpu_requeue` (3 such nodes).
+   - **Slots.** These 3 jobs come first: free 3 slots now by cancelling the
+     newest pending (never running) perturbation jobs; they come back through
+     the loop. OPD jobs are exempt from the fair-share floor once running
+     (log FairShare as usual).
+   - **Checkpoint.** Update 30 is the one evaluated. If it isn't reached by
+     Dec 9 08:00, take the last checkpoint by the clock. Never choose by
+     validation score.
+   - **Log.** Per-update time (the first update is O2's first OPD run: report
+     time, memory and finite losses as soon as it lands), GPU-hours, and
+     upload the update-30 checkpoint to
+     `eddykang06/qwen3.5-9b-pear-libero-opd-compressed`.
+   - **Then.** Evaluate it on `libero_every5` exactly as SFT, top of the
+     queue.
