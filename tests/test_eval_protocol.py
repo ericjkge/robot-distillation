@@ -1,13 +1,15 @@
 """Our evaluation is PEAR's: on the same episodes, scripts/eval.sh composes, key for key, the config of PEAR's own
 recipe (examples/eval/eval_libero.sh, the protocol of the paper's Table 2: LIBERO's 2,000 episodes, one rollout each,
-xhigh effort, a 256k-token budget; examples/eval/eval_libero_pro.sh for LIBERO-Pro, Table 3). The only differences
-allowed are the hardware's (configs/hardware/generic.sh: kernels and caches, not the protocol), the absolute paths of
-the same files, and this repository on the workers' path. By default it runs a fixed subset of those episodes, the
-same for every model (configs/episodes/libero_every5.json, libero_pro_every10.json)."""
+xhigh effort, a 256k-token budget; eval_libero_pro.sh for LIBERO-Pro, Table 3; eval_libero_plus.sh for LIBERO-Plus).
+The only differences allowed are the hardware's (configs/hardware/generic.sh: kernels and caches, not the protocol),
+the absolute paths of the same files, and this repository on the workers' path. By default it runs a fixed subset of
+those episodes, the same for every model (configs/episodes/libero_every5.json, libero_pro_every10.json,
+libero_plus_every20.json)."""
 
 import importlib.util
 import json
 import os
+import random
 import stat
 import subprocess
 import sys
@@ -142,8 +144,14 @@ LIBERO_ALL = PEAR / "pear" / "envs" / "libero" / "configs" / "libero_all.json"
 PRO_ALL = PEAR / "pear" / "envs" / "libero_pro" / "configs" / "all.json"
 EVERY5 = ROOT / "configs" / "episodes" / "libero_every5.json"
 PRO_EVERY10 = ROOT / "configs" / "episodes" / "libero_pro_every10.json"
+PLUS_ALL = PEAR / "pear" / "envs" / "libero_plus" / "configs" / "all.json"
+PLUS_EVERY20 = ROOT / "configs" / "episodes" / "libero_plus_every20.json"
 # each benchmark: PEAR's recipe and its full episode set, the recipe's default
-BENCHES = {"libero": ("eval_libero.sh", LIBERO_ALL), "libero_pro": ("eval_libero_pro.sh", PRO_ALL)}
+BENCHES = {
+    "libero": ("eval_libero.sh", LIBERO_ALL),
+    "libero_pro": ("eval_libero_pro.sh", PRO_ALL),
+    "libero_plus": ("eval_libero_plus.sh", PLUS_ALL),
+}
 
 
 def pear_config(pear_recipe, model: str, recipe: str = "eval_libero.sh"):
@@ -281,6 +289,30 @@ def test_libero_pro_default_episodes_are_every_tenth_initial_state(run_step):
     assert Counter(e["perturbation"] for e in episodes) == dict.fromkeys(["lan", "object", "swap", "task"], 200)
     per_task = Counter((e["suite"], e["perturbation"], e["task_id"]) for e in episodes)
     assert len(per_task) == 160 and set(per_task.values()) == {5}
+
+
+def test_libero_plus_default_episodes_are_a_random_twentieth_of_each_block(run_step):
+    """LIBERO-Plus by default runs, in each of PEAR's 28 blocks (suite x category, the rows of all.json), a simple
+    random sample of round(N/20) of its N episodes, seeded by the block's name: 503 of PEAR's 10,030, 12 to 22 per
+    block. The bulk score, sum over blocks of N/10,030 x the block's success rate, estimates the full suite's without
+    bias (each block's weight within 3% of the plain mean's). Read alike by opd.episodes and PEAR's dataset."""
+    _, args = run_step("eval.sh", GPU="generic", BENCH="libero_plus", **STUDENT, **CLUSTER)
+    config = compose_step("eval.sh", args)
+    assert list(config.data.train_files) == list(config.data.val_files) == [str(PLUS_EVERY20)]
+    every20, full = json.loads(PLUS_EVERY20.read_text()), json.loads(PLUS_ALL.read_text())
+    assert (every20["env_class"], every20["data_source"]) == (full["env_class"], full["data_source"])
+    assert len(every20["env"]) == len(full["env"]) == 28
+    for ours, theirs in zip(every20["env"], full["env"], strict=True):
+        (suite,), (category,) = theirs["suite"], theirs["category"]
+        block = expand(theirs)
+        tasks = [e["task_id"] for e in block]
+        sample = sorted(random.Random(f"{suite}/{category}").sample(tasks, (len(tasks) + 10) // 20))
+        assert ours == {**theirs, "task_id": sample}, (suite, category)
+    episodes, all_episodes = expand(every20["env"]), expand(full["env"])
+    assert pear_episodes(PLUS_EVERY20) == episodes and pear_episodes(PLUS_ALL) == all_episodes
+    assert len(all_episodes) == 10030 and len(episodes) == 503
+    keys = {json.dumps(e, sort_keys=True) for e in episodes}
+    assert len(keys) == 503 and keys <= {json.dumps(e, sort_keys=True) for e in all_episodes}
 
 
 @pytest.mark.parametrize("bench", BENCHES)
