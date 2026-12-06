@@ -137,8 +137,8 @@ the same episodes; the model's own sampling (temperature 1, as PEAR's) varies be
     prefills only its new tokens, as PEAR serves a robot), no LMCache, no speculative decoding, BF16; the protocol
     otherwise the accuracy run's, key for key (`tests/test_eval_protocol.py`).
   - Exclusive nodes and a fixed number of CPUs per replica (the simulator runs on them): the submission's to set.
-  - The GPU profile (`GPU=`: PEAR's H100 kernels or `generic`, vLLM's own) is still to be chosen, and must be the
-    same for every speed run: `speed.json` records it with the GPU's name, and `opd.report speed --vs` refuses runs
+  - The GPU profile (`GPU=`: PEAR's H100 kernels or `generic`, vLLM's own) is chosen by whoever runs the speed
+    evaluation, once, and must be the same for every speed run: `speed.json` records it with the GPU's name, and `opd.report speed --vs` refuses runs
     timed on another.
 
   Each round's times are vLLM's engine timestamps for the request (patch 0047), from its arrival; server start,
