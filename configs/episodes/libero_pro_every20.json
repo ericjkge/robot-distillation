@@ -5,6 +5,6 @@
     "suite": ["libero_spatial", "libero_object", "libero_goal", "libero_10"],
     "perturbation": ["lan", "object", "swap", "task"],
     "task_id": "0-9",
-    "trial_id": [0, 10, 20, 30, 40]
+    "trial_id": [0, 20, 40]
   }
 }
