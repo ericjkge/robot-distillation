@@ -132,3 +132,6 @@
    now. Don't start another OPD-from-SFT run. When its update-100 checkpoint
    lands on the Hub, evaluate it on `libero_every5` exactly as SFT (top of the
    queue), then LIBERO-Pro and LIBERO-Plus.
+   **Dec 11 fallback** (the human, Dec 6): if update 100 isn't evaluated by
+   Dec 10, evaluate the latest Hub checkpoint by the clock instead, and log
+   its update count with the result.
