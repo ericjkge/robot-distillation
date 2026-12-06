@@ -113,11 +113,12 @@ the same episodes; the model's own sampling (temperature 1, as PEAR's) varies be
 | Evaluation | `BENCH` | Episodes (default) | Score |
 | --- | --- | --- | --- |
 | Accuracy | `libero` | `libero_every5.json`: initial states 0, 5, ..., 45 of every task; 400 of 2,000 | `success_rate` |
-| Generalization | `libero_pro` | `libero_pro_every10.json`: initial states 0, 10, ..., 40 under `lan`, `object`, `swap`, `task` (Table 3; `none` is LIBERO's own tasks); 800 of 10,000 | `success_rate` |
+| Generalization | `libero_pro` | `libero_pro_every20.json`: initial states 0, 20, 40 under `lan`, `object`, `swap`, `task` (Table 3; `none` is LIBERO's own tasks); 480 of 10,000 | `success_rate` |
 | Generalization | `libero_plus` | `libero_plus_every20.json`: a seeded random twentieth of each of the 28 blocks (suite x category); 503 of 10,030 | `full_suite_rate` |
 | Speed | to be specified | | |
 
-- **LIBERO-Pro:** its initial states show no order structure, so every tenth is an unbiased choice.
+- **LIBERO-Pro:** its initial states show no order structure, so every twentieth is an unbiased choice; 3 per task and
+  perturbation, so the plain mean is the full set's without weighting. Adding states 10 and 30 gives 800, if needed.
 - **LIBERO-Plus:** its variants are ordered by how they were generated (noise in cycles of 10 severities), so each block
   is a simple random sample: round(N/20) of its N episodes, seeded by `"<suite>/<category>"`, 12 to 22 per block.
   `full_suite_rate` weights the blocks' success rates by their sizes, an unbiased estimate of the full suite's (PEAR's
@@ -135,7 +136,7 @@ default `GPU=generic` for it: it fits the teacher on two GPUs of 48 GB or more.
 
 Evaluation writes per-episode records to `$RUN/val_dumps/eval_<step>.jsonl` and success rates to
 `eval_<step>_summary.json`, with 256,000 response tokens per episode as in PEAR's evaluation (training uses 160,000).
-`tests/test_eval_protocol.py` checks that, on the same episodes, it composes the config of PEAR's own recipe (`examples/eval/eval_libero.sh`, `eval_libero_pro.sh`, `eval_libero_plus.sh`) key for key, apart from the hardware profile's kernels and caches, and that the defaults are the intended subsets: LIBERO's every-fifth 400 of the paper's 2,000, LIBERO-Pro's every-tenth 800, LIBERO-Plus's random twentieth 503 (rebuilt from PEAR's `all.json` by its rule), read alike by PEAR's dataset.
+`tests/test_eval_protocol.py` checks that, on the same episodes, it composes the config of PEAR's own recipe (`examples/eval/eval_libero.sh`, `eval_libero_pro.sh`, `eval_libero_plus.sh`) key for key, apart from the hardware profile's kernels and caches, and that the defaults are the intended subsets: LIBERO's every-fifth 400 of the paper's 2,000, LIBERO-Pro's every-twentieth 480, LIBERO-Plus's random twentieth 503 (rebuilt from PEAR's `all.json` by its rule), read alike by PEAR's dataset.
 
 - **Other reasoning effort:** add `+data.apply_chat_template_kwargs.reasoning_effort=low`.
 - **Large sets:** split across resumable jobs with `python -m opd.episodes <episode file> <run dir> --shard i/n`.

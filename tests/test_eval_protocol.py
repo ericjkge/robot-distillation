@@ -3,7 +3,7 @@ recipe (examples/eval/eval_libero.sh, the protocol of the paper's Table 2: LIBER
 xhigh effort, a 256k-token budget; eval_libero_pro.sh for LIBERO-Pro, Table 3; eval_libero_plus.sh for LIBERO-Plus).
 The only differences allowed are the hardware's (configs/hardware/generic.sh: kernels and caches, not the protocol),
 the absolute paths of the same files, and this repository on the workers' path. By default it runs a fixed subset of
-those episodes, the same for every model (configs/episodes/libero_every5.json, libero_pro_every10.json,
+those episodes, the same for every model (configs/episodes/libero_every5.json, libero_pro_every20.json,
 libero_plus_every20.json)."""
 
 import importlib.util
@@ -143,7 +143,7 @@ def pear_recipe(verl_env, tmp_path):
 LIBERO_ALL = PEAR / "pear" / "envs" / "libero" / "configs" / "libero_all.json"
 PRO_ALL = PEAR / "pear" / "envs" / "libero_pro" / "configs" / "all.json"
 EVERY5 = ROOT / "configs" / "episodes" / "libero_every5.json"
-PRO_EVERY10 = ROOT / "configs" / "episodes" / "libero_pro_every10.json"
+PRO_EVERY20 = ROOT / "configs" / "episodes" / "libero_pro_every20.json"
 PLUS_ALL = PEAR / "pear" / "envs" / "libero_plus" / "configs" / "all.json"
 PLUS_EVERY20 = ROOT / "configs" / "episodes" / "libero_plus_every20.json"
 # each benchmark: PEAR's recipe and its full episode set, the recipe's default
@@ -269,26 +269,26 @@ def test_default_episodes_are_every_fifth_initial_state(run_step):
     assert sorted({e["trial_id"] for e in episodes}) == list(range(0, 50, 5))
 
 
-def test_libero_pro_default_episodes_are_every_tenth_initial_state(run_step):
-    """LIBERO-Pro by default runs every tenth of the 50 initial states per task (0, 10, ..., 40) under the four
-    perturbations of the paper's Table 3 (not "none", LIBERO's own tasks): 800 of PEAR's 10,000 episodes, 200 per
-    perturbation, 5 per task and perturbation, read alike by opd.episodes and PEAR's dataset."""
+def test_libero_pro_default_episodes_are_every_twentieth_initial_state(run_step):
+    """LIBERO-Pro by default runs every twentieth of the 50 initial states per task (0, 20, 40) under the four
+    perturbations of the paper's Table 3 (not "none", LIBERO's own tasks): 480 of PEAR's 10,000 episodes, 120 per
+    perturbation, 3 per task and perturbation, read alike by opd.episodes and PEAR's dataset."""
     _, args = run_step("eval.sh", GPU="generic", BENCH="libero_pro", **STUDENT, **CLUSTER)
     config = compose_step("eval.sh", args)
-    assert list(config.data.train_files) == list(config.data.val_files) == [str(PRO_EVERY10)]
-    every10, full = json.loads(PRO_EVERY10.read_text()), json.loads(PRO_ALL.read_text())
-    assert (every10["env_class"], every10["data_source"]) == (full["env_class"], full["data_source"])
-    episodes, all_episodes = expand(every10["env"]), expand(full["env"])
-    assert pear_episodes(PRO_EVERY10) == episodes and pear_episodes(PRO_ALL) == all_episodes
+    assert list(config.data.train_files) == list(config.data.val_files) == [str(PRO_EVERY20)]
+    every20, full = json.loads(PRO_EVERY20.read_text()), json.loads(PRO_ALL.read_text())
+    assert (every20["env_class"], every20["data_source"]) == (full["env_class"], full["data_source"])
+    episodes, all_episodes = expand(every20["env"]), expand(full["env"])
+    assert pear_episodes(PRO_EVERY20) == episodes and pear_episodes(PRO_ALL) == all_episodes
     assert len(all_episodes) == 10000
     keys = [json.dumps(e, sort_keys=True) for e in episodes]
     intended = [
-        json.dumps(e, sort_keys=True) for e in all_episodes if e["perturbation"] != "none" and e["trial_id"] % 10 == 0
+        json.dumps(e, sort_keys=True) for e in all_episodes if e["perturbation"] != "none" and e["trial_id"] % 20 == 0
     ]
-    assert len(keys) == len(set(keys)) == 800 and set(keys) == set(intended)
-    assert Counter(e["perturbation"] for e in episodes) == dict.fromkeys(["lan", "object", "swap", "task"], 200)
+    assert len(keys) == len(set(keys)) == 480 and set(keys) == set(intended)
+    assert Counter(e["perturbation"] for e in episodes) == dict.fromkeys(["lan", "object", "swap", "task"], 120)
     per_task = Counter((e["suite"], e["perturbation"], e["task_id"]) for e in episodes)
-    assert len(per_task) == 160 and set(per_task.values()) == {5}
+    assert len(per_task) == 160 and set(per_task.values()) == {3}
 
 
 def test_libero_plus_default_episodes_are_a_random_twentieth_of_each_block(run_step):
