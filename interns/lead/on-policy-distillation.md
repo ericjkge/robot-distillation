@@ -135,3 +135,15 @@
    **Dec 11 fallback** (the human, Dec 6): if update 100 isn't evaluated by
    Dec 10, evaluate the latest Hub checkpoint by the clock instead, and log
    its update count with the result.
+9. **Full eval suite on OPD-from-SFT update 100, now** (the human, Dec 7
+   10:15). Cannon's `step-100` (`eddykang06/qwen3.5-9b-pear-libero-opd`,
+   commit 1c4f73cd) is OPD from our SFT (a6fbd17, per the handoff's
+   `student.revision`). It is the 9B-SFT-OPD row.
+   - **Benchmarks.** LIBERO accuracy keeps running. Queue **LIBERO-Pro and
+     LIBERO-Plus now**, in parallel, not after LIBERO.
+   - **Setup.** Same model files and precision as 9B-SFT; main 4638640's
+     episode files and code; run directories
+     `runs/perturbation-4638640/<bench>/opd-9b-sft-step100`.
+   - **Order.** First in the loop's order: ahead of the 9B-SFT and first2-r2
+     perturbation jobs.
+   - **Not speed:** that's the teammate's.
