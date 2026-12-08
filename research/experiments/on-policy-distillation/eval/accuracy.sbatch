@@ -4,7 +4,7 @@
 #SBATCH --partition=gpu_requeue  # preemptible and billed at 0.1 per GPU instead of 5; a requeued job resumes
 #SBATCH --requeue
 #SBATCH --gres=gpu:1,vram:45G
-#SBATCH --exclude=compute-g-17-[145-161,165],compute-gc-17-[245-247]  # Quadro RTX 8000, V100, A100 MIG: no bf16
+#SBATCH --exclude=compute-g-17-[145-161,165,169],compute-gc-17-[242,245-247]  # Quadro RTX 8000, V100, A100 MIG: no bf16; g-17-169, gc-17-242: GPU faults
 #SBATCH --time=1-12:00:00
 #SBATCH --cpus-per-task=11  # three jobs fit the gpu partition's 34 CPUs per user
 #SBATCH --mem=96G  # the 9B baseline measured 35 GB
