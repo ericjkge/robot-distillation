@@ -5,7 +5,7 @@
 #SBATCH --partition=gpu_requeue
 #SBATCH --requeue
 #SBATCH --gres=gpu:2,vram:48G
-#SBATCH --exclude=compute-g-17-[145-161,165,169],compute-gc-17-[245-247]  # no bf16 (RTX 8000, V100, A100 MIG); 169: a GPU fault
+#SBATCH --exclude=compute-g-17-[145-161,165,169],compute-gc-17-[242,245-247]  # no bf16 (RTX 8000, V100, A100 MIG); g-17-169, gc-17-242: GPU faults
 #SBATCH --time=12:00:00
 #SBATCH --cpus-per-task=11
 #SBATCH --mem=128G
