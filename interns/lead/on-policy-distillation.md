@@ -167,3 +167,8 @@
     - **Report.** Pass or fail, decode tok/s and tokens per round for both
       profiles, wall-clock and cost. On a pass, `GPU=h100` becomes the one
       profile for every speed eval (the human); on a fail, `generic` for all.
+12. **Job cap 48** (the human, Dec 9 12:10). `MAX_JOBS` is 48 in
+    `interns/ri.conf`, so everything can finish by Dec 11. Fill the 16 new
+    slots now, in this order: SFT-OPD Pro and Plus, then 9B-SFT Pro and Plus,
+    then compressed. Item 6's fair-share floors still apply; big_things stays
+    paused.
