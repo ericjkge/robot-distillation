@@ -172,3 +172,10 @@
     slots now, in this order: SFT-OPD Pro and Plus, then 9B-SFT Pro and Plus,
     then compressed. Item 6's fair-share floors still apply; big_things stays
     paused.
+13. **`gpu_quad` too** (the human, Dec 9 13:05). Give every pending
+    perturbation job all three partitions (`scontrol update JobId=…
+    Partition=gpu,gpu_quad,gpu_requeue`, QoS `gpuquad_qos` where needed),
+    so each starts on whichever frees first; new jobs the same. Order as
+    item 12. Item 6's floor still applies: at < 0.15 new jobs and pending
+    ones drop back to `gpu_requeue` only. Report the FairShare and jobs
+    started within an hour.
