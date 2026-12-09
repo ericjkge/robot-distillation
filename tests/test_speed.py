@@ -95,10 +95,11 @@ def speed_run(path, episodes, setup=None):
         lines.append({"uid": uid, "env": env, **end, "success": success, "end_reason": end_reason})
     (path / "sim" / "speed_1.jsonl").write_text("\n".join(map(json.dumps, lines)) + "\n{cut off")
     (path / "sim" / "turns_1.jsonl").write_text("\n".join(map(json.dumps, turns)))
-    (path / "speed.json").write_text(json.dumps(setup or {"gpu": "h100", "gpu_name": "NVIDIA H100 80GB HBM3", "tp": 1}))
+    (path / "speed.json").write_text(json.dumps(setup or SETUP))
     return path
 
 
+SETUP = {"gpu": "generic", "gpu_name": "NVIDIA H200", "cpu_name": "AMD EPYC 9454 48-Core Processor", "tp": 1}
 EPISODE_FILE = {"env": {"suite": ["libero_goal"], "task_id": "0-1", "trial_id": [0, 25]}}
 
 
@@ -133,7 +134,7 @@ def test_speed_report(tmp_path):
     assert (per_round["prefill_seconds"], per_round["decode_seconds"], per_round["env_seconds"]) == (2, 8, 1)
     assert per_round["queue_seconds"] == 0 and per_round["generation_seconds"] == 10.5 and per_round["tokens"] == 101
     assert result["per_episode"]["rounds"] == {"mean": 7 / 3, "median": 2, "p90": 4}
-    assert result["per_episode"]["seconds"]["median"] == 200 and result["gpu"] == "h100"
+    assert result["per_episode"]["seconds"]["median"] == 200 and result["gpu_name"] == "NVIDIA H200"
 
 
 def test_speed_report_keeps_an_untimed_round_out_of_the_phases(tmp_path):
@@ -154,17 +155,21 @@ def test_speed_report_keeps_an_untimed_round_out_of_the_phases(tmp_path):
 
 
 def test_speed_report_compares_runs_on_the_same_gpu_only(tmp_path):
-    """--vs: the ratios to another speed run, whose tensor parallelism may differ (each model's own) but not its GPU
-    or profile; an episode outside the episode file is refused."""
+    """--vs: the ratios to another speed run, whose tensor parallelism may differ (each model's own) but not its GPU,
+    profile or CPU; an episode outside the episode file is refused."""
     episodes = [("a", env(0, 0), 2, True, "env")]
-    teacher = speed_run(tmp_path / "teacher", episodes, {"gpu": "h100", "gpu_name": "NVIDIA H100 80GB HBM3", "tp": 2})
+    teacher = speed_run(tmp_path / "teacher", episodes, {**SETUP, "tp": 2})
     student = speed_run(tmp_path / "student", episodes)
     reference = speed_summary("teacher", speed_episodes(teacher, words), EPISODE_FILE, speed_setup(teacher))
     result = speed_summary("student", speed_episodes(student, words), EPISODE_FILE, speed_setup(student), reference)
     assert result["vs_reference"] == {"seconds_per_episode": 1.0, "decode_tokens_per_second": 1.0}
     other = speed_run(tmp_path / "a100", episodes, {"gpu": "generic", "gpu_name": "NVIDIA A100-SXM4-80GB", "tp": 1})
-    with pytest.raises(AssertionError, match="another GPU or profile"):
+    with pytest.raises(AssertionError, match="another GPU, profile or CPU"):
         speed_summary("a100", speed_episodes(other, words), EPISODE_FILE, speed_setup(other), reference)
+    # the same GPU on another machine type: Cannon's gpu_h200 machines are Intel, seas_gpu's AMD
+    intel = speed_run(tmp_path / "intel", episodes, {**SETUP, "cpu_name": "Intel(R) Xeon(R) Platinum 8480+"})
+    with pytest.raises(AssertionError, match="cpu_name"):
+        speed_summary("intel", speed_episodes(intel, words), EPISODE_FILE, speed_setup(intel), reference)
     outside = speed_run(tmp_path / "outside", [("x", env(5, 0), 1, True, "env")])
     with pytest.raises(AssertionError, match="1 episodes outside the episode file"):
         speed_summary("outside", speed_episodes(outside, words), EPISODE_FILE, speed_setup(outside))

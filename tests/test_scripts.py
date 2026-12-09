@@ -192,10 +192,11 @@ def test_a_speed_run_refuses_another_setup(verl_env, tmp_path, setting, message)
 
 
 def test_a_speed_run_records_what_its_times_depend_on(run_step, tmp_path):
-    """speed.json: the GPU profile, the GPU's name and the tensor parallelism, which opd.report speed compares."""
-    run_step("eval.sh", SPEED=1, GPU="h100", **STEPS["eval.sh"])
+    """speed.json: the GPU profile, the GPU's and the CPU's names and the tensor parallelism, which opd.report speed
+    compares."""
+    run_step("eval.sh", SPEED=1, **STEPS["eval.sh"])
     setup = json.loads((tmp_path / "run" / "speed.json").read_text())
-    assert setup["gpu"] == "h100" and setup["tp"] == 1 and setup["gpu_name"]
+    assert setup["gpu"] == "generic" and setup["tp"] == 1 and setup["gpu_name"] and setup["cpu_name"]
 
 
 @pytest.mark.parametrize("model_file", sorted(MODELS.glob("*.sh")), ids=lambda path: path.stem)

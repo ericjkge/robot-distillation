@@ -247,9 +247,14 @@ def speed_summary(name: str, rows: list[dict], episode_file: dict, setup: dict, 
         "decode_tokens_per_second": per_round("decode_tokens", over="decode_seconds"),
     }
     if reference:
-        # the GPU and its profile must match; the tensor parallelism is each model's own (SPEED_TP)
-        differ = {k: (setup[k], reference[k]) for k in ("gpu", "gpu_name") if setup[k] != reference[k]}
-        assert not differ, f"{name}: timed on another GPU or profile than the reference: {differ}"
+        # the GPU, its profile and the CPU (the simulators') must match; the tensor parallelism is each model's own
+        # (SPEED_TP); a run timed before speed.json named its CPU has none, and compares only with another such run
+        differ = {
+            k: (setup.get(k), reference.get(k))
+            for k in ("gpu", "gpu_name", "cpu_name")
+            if setup.get(k) != reference.get(k)
+        }
+        assert not differ, f"{name}: timed on another GPU, profile or CPU than the reference: {differ}"
         out["vs_reference"] = {
             "seconds_per_episode": ratio(
                 out["per_episode"]["seconds"]["mean"], reference["per_episode"]["seconds"]["mean"]

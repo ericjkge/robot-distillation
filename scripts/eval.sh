@@ -38,9 +38,12 @@ if [ "$SPEED" = 1 ]; then
     +actor_rollout_ref.rollout.custom.request_timing=true  # patch 0047: each request's engine timestamps
     actor_rollout_ref.rollout.agent.agent_loop_config_path="$ROOT/configs/agent_loop_speed.yaml"
   )
-  # what the run's times depend on, which opd.report checks before comparing two runs
+  # what the run's times depend on, which opd.report checks before comparing two runs: the GPU, and the CPU, which
+  # runs the simulators (Cannon's H200s come in AMD and Intel machines)
   mkdir -p "$RUN"
   gpu_name=$(nvidia-smi --query-gpu=name --format=csv,noheader -i 0 2>/dev/null || echo unknown)
-  printf '{"gpu": "%s", "gpu_name": "%s", "tp": %s}\n' "$GPU" "$gpu_name" "$SPEED_TP" > "$RUN/speed.json"
+  cpu_name=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -1)
+  printf '{"gpu": "%s", "gpu_name": "%s", "cpu_name": "%s", "tp": %s}\n' "$GPU" "$gpu_name" "${cpu_name:-unknown}" \
+    "$SPEED_TP" > "$RUN/speed.json"
 fi
 pear_exec eval "$@"

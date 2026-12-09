@@ -115,11 +115,14 @@ episodes.
   an unbiased estimate of the full suite's score, good to about ±4.4 points (95%). Report it as one overall number.
 - **Speed:** each run measures tokens, time and decode speed per episode, plus rounds, the per-round time split
   (prefill, decode, simulator), end reasons and success. Every speed run uses the same setup:
-  - H100 80 GB: the teacher on 2 GPUs, a student on 1.
+  - H200 141 GB on one of Cannon's `seas_gpu` machines (4 H200s, 64 AMD EPYC cores), whole: the teacher on 2 GPUs
+    (2 replicas), a student on 1 (4 replicas). `scripts/cannon/speed.sbatch` runs them all
+    (`scripts/cannon/settings/speed-h200.env`).
   - One episode at a time per replica, prefix caching on and no speculative decoding.
-  - Exclusive nodes, with a fixed number of CPUs per replica.
-  - `GPU=generic` for every run: PEAR's H100 kernels serve only 4-GPU tensor parallelism. The report refuses to
-    compare runs on different profiles.
+  - `GPU=generic` for every run: PEAR's Hopper kernels serve only 4-GPU tensor parallelism.
+  - The report refuses to compare runs timed on a different GPU, profile or CPU (`speed.json`). Cannon's `gpu_h200`
+    machines are Intel, so use `seas_gpu` only.
+  - The times are H200 times, not comparable with PEAR's or any H100 numbers; compare models only with each other.
 - **Options:**
   - `+data.apply_chat_template_kwargs.reasoning_effort=low` sets another effort.
   - `EPISODES=<file>` runs another episode set, such as PEAR's full one.
