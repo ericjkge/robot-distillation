@@ -151,3 +151,19 @@
     runs"). The lead cancelled its 3 pending jobs (trainer, teacher, rollout).
     Don't resubmit it. Item 7 is closed. Its freed slots go to the
     perturbation evals.
+11. **Modal pilot: PEAR's H100 kernels on the 9B** (the human, Dec 9). Check
+    that `GPU=h100` works for the student before every speed eval uses it.
+    - **Setup.** Modal (profile `sitan-chen-cs`), 1× H100 80GB per container,
+      main 82d6c91's speed eval (`SPEED=1`, TP1), the 9B-SFT model file
+      unchanged. Keep the Modal launcher minimal; the full speed evals will
+      reuse it.
+    - **Episodes.** 4 from `libero_speed80.json`, one per suite (state 0),
+      run twice in parallel containers: `GPU=h100` and `GPU=generic`.
+    - **Pass.** The h100 server starts on the 9B; all 4 episodes finish
+      without errors; `opd.report speed` reads every timing field; thinking
+      tokens per round and actions look like generic's (no degenerate
+      output); decode tok/s at least generic's.
+    - **Budget.** About $10–15; stop at $25 and report.
+    - **Report.** Pass or fail, decode tok/s and tokens per round for both
+      profiles, wall-clock and cost. On a pass, `GPU=h100` becomes the one
+      profile for every speed eval (the human); on a fail, `generic` for all.
