@@ -1,5 +1,7 @@
 # On-Policy Distillation for Robot-Use Agents
 
+Project page: <https://eddykang06.github.io/robot-distillation/>
+
 ## Motivation
 
 [PEAR](https://arxiv.org/abs/2611.18562) trains a 27B reasoning model to control robots, with reinforcement learning
