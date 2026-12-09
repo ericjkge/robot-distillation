@@ -34,7 +34,7 @@ Input: Student $\pi_{\theta_0}$; frozen teacher $\pi_\text{teacher}$; LIBERO epi
 	5. Evaluate: if $(k+1) \bmod N = 0$, measure the success rate on validation episodes.
 2. Return $\pi_{\theta_K}$.
 
-I want to try using the SFT checkpoint as a student, as well as a untuned student to see whether OPD can perform well without this mid-training step.
+I want to try using the SFT checkpoint as a student, as well as a untuned student to see whether OPD can perform well without this mid-training step. Also run OPD from Jennie's compressed SFT checkpoint (`jenniepan/qwen3.5-9b-pear-libero-sft-first2-r2` at ded568c4), with settings identical to the other OPD runs.
 
 Our final evaluation will use LIBERO (2000 episodes) with the same metrics and setup from the baseline evals. To assess generalization ability of the students, we will perform the following (with $\approx$ 10 episodes per task for each perturbation):
 - LIBERO-Pro task perturbation (teacher: 57.4%)

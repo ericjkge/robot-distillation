@@ -88,3 +88,87 @@
      - Log FairShare in your note with each batch.
      - If it drops below 0.12, tell the lead in your note.
    - Don't re-add the OPD step-30 evaluation (item 5).
+7. **OPD from first2-r2 on O2's A100s, now** (the human, Dec 6 08:40: "run as
+   much as you can starting now"). The brief now covers it (OPD from Jennie's
+   compressed SFT).
+   - **Model.** Student `jenniepan/qwen3.5-9b-pear-libero-sft-first2-r2` at
+     ded568c4 (already in `$RI_SCRATCH/models/sft-9b-first2-r2`, served as on
+     LIBERO).
+   - **Settings identical to the other OPD runs.**
+     - Main's `scripts/cannon/settings/opd-9b-a100.env` layout: 3 machines × 4
+       A100 80 GB; trainer 4, teacher 4 (two TP2 replicas), rollout 4.
+     - Batch 32, lr 1e-6, k1, on-policy only, validation every 10, the −20
+       teacher floor (main's masked k1 + patch 0046).
+     - Train episodes: 4 suites × 10 tasks × initial states 0–39, as Sophie's
+       run.
+     - Changes, and only these: `STEPS=100` (the human, Dec 6: 100 updates in
+       total is the goal), and `trainer.save_freq=1` so a preemption loses at
+       most one update. Keep `trainer.max_actor_ckpt_to_keep` so that update
+       30 stays on disk.
+     - Code: a pinned main commit.
+   - **Placement.** One-machine jobs through `scripts/ray_job.sh` (O2 allows
+     one node per job), with `--gres=gpu:a100:4` on 80 GB nodes:
+     - the trainer on `gpu_quad`'s A100 node, which never preempts, if it
+       starts sooner;
+     - otherwise all three on `gpu_requeue` (3 such nodes).
+   - **Slots.** These 3 jobs come first: free 3 slots now by cancelling the
+     newest pending (never running) perturbation jobs; they come back through
+     the loop. OPD jobs are exempt from the fair-share floor once running
+     (log FairShare as usual).
+   - **Checkpoints.** Two fixed counts, never chosen by validation score:
+     - **Update 30,** evaluated as soon as it exists, for the Dec 11 report.
+       If it isn't reached by Dec 9 08:00, take the last checkpoint by the
+       clock.
+     - **Update 100,** the run's end, evaluated when reached.
+     - Keep both (copy update 30 aside before rotation deletes it).
+   - **Log.** Per-update time (the first update is O2's first OPD run: report
+     time, memory and finite losses as soon as it lands), GPU-hours, and
+     upload the update-30 and update-100 checkpoints to
+     `eddykang06/qwen3.5-9b-pear-libero-opd-compressed`.
+   - **Then.** Evaluate it on `libero_every5` exactly as SFT, top of the
+     queue.
+8. **OPD from SFT continues on Cannon** (the human, Dec 6). The Cannon run
+   from our SFT (Sophie's step 30 → 100, main's `opd-9b-a100.env`) is running
+   now. Don't start another OPD-from-SFT run. When its update-100 checkpoint
+   lands on the Hub, evaluate it on `libero_every5` exactly as SFT (top of the
+   queue), then LIBERO-Pro and LIBERO-Plus.
+   **Dec 11 fallback** (the human, Dec 6): if update 100 isn't evaluated by
+   Dec 10, evaluate the latest Hub checkpoint by the clock instead, and log
+   its update count with the result.
+9. **Full eval suite on OPD-from-SFT update 100, now** (the human, Dec 7
+   10:15). Cannon's `step-100` (`eddykang06/qwen3.5-9b-pear-libero-opd`,
+   commit 1c4f73cd) is OPD from our SFT (a6fbd17, per the handoff's
+   `student.revision`). It is the 9B-SFT-OPD row.
+   - **Benchmarks.** LIBERO accuracy keeps running. Queue **LIBERO-Pro and
+     LIBERO-Plus now**, in parallel, not after LIBERO.
+   - **Setup.** Same model files and precision as 9B-SFT; main 4638640's
+     episode files and code; run directories
+     `runs/perturbation-4638640/<bench>/opd-9b-sft-step100`.
+   - **Order.** First in the loop's order: ahead of the 9B-SFT and first2-r2
+     perturbation jobs.
+   - **Not speed:** that's the teammate's.
+10. **OPD from first2-r2 is dropped** (the human, Dec 9 02:10: "no way this
+    runs"). The lead cancelled its 3 pending jobs (trainer, teacher, rollout).
+    Don't resubmit it. Item 7 is closed. Its freed slots go to the
+    perturbation evals.
+11. **Modal pilot: PEAR's H100 kernels on the 9B** (the human, Dec 9). Check
+    that `GPU=h100` works for the student before every speed eval uses it.
+    - **Setup.** Modal (profile `sitan-chen-cs`), 1× H100 80GB per container,
+      main 82d6c91's speed eval (`SPEED=1`, TP1), the 9B-SFT model file
+      unchanged. Keep the Modal launcher minimal; the full speed evals will
+      reuse it.
+    - **Episodes.** 4 from `libero_speed80.json`, one per suite (state 0),
+      run twice in parallel containers: `GPU=h100` and `GPU=generic`.
+    - **Pass.** The h100 server starts on the 9B; all 4 episodes finish
+      without errors; `opd.report speed` reads every timing field; thinking
+      tokens per round and actions look like generic's (no degenerate
+      output); decode tok/s at least generic's.
+    - **Budget.** About $10–15; stop at $25 and report.
+    - **Report.** Pass or fail, decode tok/s and tokens per round for both
+      profiles, wall-clock and cost. On a pass, `GPU=h100` becomes the one
+      profile for every speed eval (the human); on a fail, `generic` for all.
+12. **Job cap 48** (the human, Dec 9 12:10). `MAX_JOBS` is 48 in
+    `interns/ri.conf`, so everything can finish by Dec 11. Fill the 16 new
+    slots now, in this order: SFT-OPD Pro and Plus, then 9B-SFT Pro and Plus,
+    then compressed. Item 6's fair-share floors still apply; big_things stays
+    paused.
