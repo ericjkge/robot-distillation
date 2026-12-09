@@ -9,4 +9,5 @@
 #SBATCH --cpus-per-task=11  # three jobs fit the gpu partition's 34 CPUs per user
 #SBATCH --mem=96G  # the 9B baseline measured 35 GB
 #SBATCH --output=/n/scratch/users/e/edk005/vla/on-policy-distillation/logs/accuracy-%x-%j.out
+: "${EPISODES:?the episode file, e.g. code/afc54e3/configs/episodes/libero_every5.json (run.sh would default to all 2,000)}"
 NAME=${EVAL_NAME:?interns/bin/submit sets NAME to the project name} KIND=accuracy SESSIONS=8 exec bash /n/data1/hms/dbmi/zitnik/lab/users/edk005/robot-distillation/.wt/on-policy-distillation/research/experiments/on-policy-distillation/eval/run.sh
