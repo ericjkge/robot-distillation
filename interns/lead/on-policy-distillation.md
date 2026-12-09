@@ -147,3 +147,7 @@
    - **Order.** First in the loop's order: ahead of the 9B-SFT and first2-r2
      perturbation jobs.
    - **Not speed:** that's the teammate's.
+10. **OPD from first2-r2 is dropped** (the human, Dec 9 02:10: "no way this
+    runs"). The lead cancelled its 3 pending jobs (trainer, teacher, rollout).
+    Don't resubmit it. Item 7 is closed. Its freed slots go to the
+    perturbation evals.
