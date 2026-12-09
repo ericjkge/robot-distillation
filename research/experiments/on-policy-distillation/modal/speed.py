@@ -26,7 +26,10 @@ EPISODES = {  # pilot4: one episode per suite at initial state 0 (task 0), all i
               '["libero_goal", "libero_spatial", "libero_object", "libero_10"], "task_id": [0], "trial_id": [0]}}',
     "speed80": None,  # configs/episodes/libero_speed80.json, scripts/eval.sh's default with SPEED=1
 }
-CPUS = 8  # fixed per replica (main's README): Ray's 2 for the replica, the simulators and the data queue
+# fixed per replica (main's README): Ray's 2 for the replica, 2 simulators, the data queue's 2 storage units and its
+# controller, the evaluation's driver; 8 left the replica unscheduled (Ray: 8.0/8.0 CPU, 0.0/1.0 GPU)
+CPUS = 16
+GPU = "H100!"  # the "!" pins an H100: plain "H100" may be served by an H200 (the pilot's first generic run was)
 ENV = {"WORK_DIR": WORK, "USER": "root", "MPLBACKEND": "Agg", "NUM_CPUS": str(CPUS)}
 
 
@@ -62,7 +65,7 @@ volume = modal.Volume.from_name("opd-speed", create_if_missing=True)
 app = modal.App("opd-speed", image=image)
 
 
-@app.function(gpu="H100", cpu=CPUS, memory=98304, max_containers=2, timeout=4 * 3600, volumes={OUT: volume})
+@app.function(gpu=GPU, cpu=CPUS, memory=98304, max_containers=2, timeout=4 * 3600, volumes={OUT: volume})
 def speed(name: str, profile: str, episodes: str) -> None:
     """One speed run of model `name` under GPU=`profile`, then its report; the run directory is copied to the volume
     every 10 minutes and at the end."""
@@ -88,11 +91,13 @@ def speed(name: str, profile: str, episodes: str) -> None:
     try:
         sh(f"""
         nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+        [ "$(nvidia-smi --query-gpu=name --format=csv,noheader)" = "NVIDIA H100 80GB HBM3" ]  # every run on one GPU type
         get() {{ {WORK}/envs/verl/bin/hf download {repo} --revision {revision} --local-dir {model} > /dev/null; }}
         get || {{ sleep 60; get; }}
         # ROLLOUT_GPUS: PEAR's h100 recipe counts 8 GPUs per machine; a container has 1
         GPU={profile} ROLLOUT_GPUS=1 SPEED=1 LIBERO_SERVERS=2 EPISODES={episode_file} MODEL_FILE={model_file} \\
-          MODEL={model} RUN={run} bash scripts/run.sh scripts/eval.sh
+          MODEL={model} RUN={run} bash scripts/run.sh scripts/eval.sh \\
+          transfer_queue.backend.SimpleStorage.num_data_storage_units=2
         PYTHONPATH=src {WORK}/envs/verl/bin/python -m opd.report speed {run} --episodes {episode_file} \\
           --tokenizer {model} | tee {run}/report.json
         """)
