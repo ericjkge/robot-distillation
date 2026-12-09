@@ -97,7 +97,9 @@ def speed(name: str, profile: str, episodes: str) -> None:
         # ROLLOUT_GPUS: PEAR's h100 recipe counts 8 GPUs per machine; a container has 1
         GPU={profile} ROLLOUT_GPUS=1 SPEED=1 LIBERO_SERVERS=2 EPISODES={episode_file} MODEL_FILE={model_file} \\
           MODEL={model} RUN={run} bash scripts/run.sh scripts/eval.sh \\
-          transfer_queue.backend.SimpleStorage.num_data_storage_units=2
+          transfer_queue.backend.SimpleStorage.num_data_storage_units=2 run_sizes.seqs_per_agent_worker=2
+        # seqs_per_agent_worker: PEAR's agent-loop processes are replicas x 2 slots // 8, 0 for one replica of one
+        # session (ZeroDivisionError at the first episode); 2 gives one process per session, no protocol key
         PYTHONPATH=src {WORK}/envs/verl/bin/python -m opd.report speed {run} --episodes {episode_file} \\
           --tokenizer {model} | tee {run}/report.json
         """)
