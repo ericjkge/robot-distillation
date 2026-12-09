@@ -6,6 +6,7 @@ the absolute paths of the same files, and this repository on the workers' path. 
 those episodes, the same for every model (configs/episodes/libero_every5.json, libero_pro_every20.json,
 libero_plus_every20.json)."""
 
+import ast
 import importlib.util
 import json
 import os
@@ -356,6 +357,7 @@ def test_speed_run_differs_from_accuracy_run_only_in_its_timing_setup(run_step, 
         "data.train_files",
         "data.val_files",
         "run_sizes.sessions_per_replica",
+        "run_sizes.seqs_per_agent_worker",
         "actor_rollout_ref.rollout.tensor_model_parallel_size",
         "actor_rollout_ref.rollout.custom.request_timing",
         "actor_rollout_ref.rollout.agent.agent_loop_config_path",
@@ -384,6 +386,29 @@ def test_speed_run_differs_from_accuracy_run_only_in_its_timing_setup(run_step, 
     assert accuracy["actor_rollout_ref.rollout.agent.agent_loop_config_path"] == str(
         PEAR / "pear/agent_loop/config.yaml"
     )
+
+
+def pear_sizes(config):
+    """PEAR's RunConfig._set_sizes on a composed config (pear/trainer/config.py, read from the checkout: its module
+    imports PEAR's engine), which sets the agent loop's processes and a replica's decoding slots."""
+    source = (PEAR / "pear" / "trainer" / "config.py").read_text()
+    (node,) = [n for n in ast.parse(source).body if isinstance(n, ast.ClassDef) and n.name == "RunConfig"]
+    namespace = {"DictConfig": object, "OmegaConf": OmegaConf}
+    exec(compile(ast.Module(body=[node], type_ignores=[]), "config.py", "exec"), namespace)
+    namespace["RunConfig"](config)._set_sizes()
+    return config
+
+
+@pytest.mark.parametrize(("model", "gpus"), [(TEACHER, 2), (STUDENT, 1)])
+def test_speed_run_on_one_replica_has_one_agent_loop_process(run_step, model, gpus):
+    """A speed run's single replica (the student on 1 GPU, the TP2 teacher on 2) gets one agent-loop process for its
+    one session; PEAR's default of 8 decoding slots per process gave 0 below 4 replicas, and the run crashed at its
+    first episode."""
+    _, args = run_step("eval.sh", GPU="generic", SPEED=1, ROLLOUT_NNODES=1, NODE_GPUS=gpus, **model)
+    config = pear_sizes(compose_step("eval.sh", args))
+    assert config.actor_rollout_ref.rollout.agent.num_workers == 1
+    assert config.trainer.v1.sampler.max_inflight_sessions == 1
+    assert config.actor_rollout_ref.rollout.max_num_seqs == 2  # PEAR's two sequences per session, unchanged
 
 
 def test_speed_agent_loop_is_pears_under_its_own_name():

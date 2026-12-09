@@ -5,9 +5,48 @@ Subject: [PATCH] [rollout] feat: rollout.custom.request_timing returns each
  request's vLLM engine timestamps and generated tokens in its extra fields
 
 ---
- verl/workers/rollout/vllm_rollout/vllm_async_server.py | 7 +++++++
- 1 file changed, 7 insertions(+)
+ verl/workers/rollout/llm_server.py                  | 13 +++++++++++++
+ .../rollout/vllm_rollout/vllm_async_server.py       |  7 +++++++
+ 2 files changed, 20 insertions(+)
 
+diff --git a/verl/workers/rollout/llm_server.py b/verl/workers/rollout/llm_server.py
+index 5b878337596efad7bd218b8af9ef7636fffd7d8e..0afe65ba47de661cb8ae67036ede82a21b34bb40 100644
+--- a/verl/workers/rollout/llm_server.py
++++ b/verl/workers/rollout/llm_server.py
+@@ -288,6 +288,8 @@ class FullyAsyncLLMServerClient(LLMServerClient):
+         # The sampler's top-k heads (score centering) belong to the generated tokens: one (ids, log-probs) part per
+         # attempt, concatenated like the log-probs
+         topk_parts = []
++        # rollout.custom.request_timing (patch 0047): each attempt's engine timestamps and generated tokens
++        timings = []
+ 
+         while True:
+             # 1. generate tokens
+@@ -327,6 +329,9 @@ class FullyAsyncLLMServerClient(LLMServerClient):
+             if num_cached_tokens is None:
+                 num_cached_tokens = output.extra_fields.get("num_cached_tokens")
+ 
++            if output.extra_fields.get("request_timing") is not None:
++                timings.append(output.extra_fields["request_timing"])
++
+             # update model weights version
+             global_steps = output.extra_fields.get("global_steps", None)
+             if min_global_steps is None:
+@@ -355,6 +360,14 @@ class FullyAsyncLLMServerClient(LLMServerClient):
+         final_output.extra_fields["min_global_steps"] = min_global_steps
+         final_output.extra_fields["max_global_steps"] = max_global_steps
+         final_output.extra_fields["num_cached_tokens"] = num_cached_tokens
++        if timings:
++            # the request across its attempts: queued, scheduled and first token from the first, last token from the
++            # last, generated tokens summed
++            final_output.extra_fields["request_timing"] = {
++                **{key: timings[0][key] for key in ("queued_ts", "scheduled_ts", "first_token_ts")},
++                "last_token_ts": timings[-1]["last_token_ts"],
++                "num_generation_tokens": sum(t["num_generation_tokens"] for t in timings),
++            }
+         if topk_parts:
+             topk_ids = np.concatenate([ids for ids, _ in topk_parts])
+             if len(topk_ids) != len(final_output.token_ids):
 diff --git a/verl/workers/rollout/vllm_rollout/vllm_async_server.py b/verl/workers/rollout/vllm_rollout/vllm_async_server.py
 index 3169e2761ccfe21f8d72e46f294f45ef4f2c1142..e1211d063fcf72650f3c4a227b7ee9ce4c1b69fa 100644
 --- a/verl/workers/rollout/vllm_rollout/vllm_async_server.py

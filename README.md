@@ -116,7 +116,8 @@ episodes.
   - H100 80 GB: the teacher on 2 GPUs, a student on 1.
   - One episode at a time per replica, prefix caching on and no speculative decoding.
   - Exclusive nodes, with a fixed number of CPUs per replica.
-  - One GPU profile (`GPU=h100` or `generic`) for every run. The report refuses to compare runs that differ.
+  - `GPU=generic` for every run: PEAR's H100 kernels serve only 4-GPU tensor parallelism. The report refuses to
+    compare runs on different profiles.
 - **Options:**
   - `+data.apply_chat_template_kwargs.reasoning_effort=low` sets another effort.
   - `EPISODES=<file>` runs another episode set, such as PEAR's full one.
