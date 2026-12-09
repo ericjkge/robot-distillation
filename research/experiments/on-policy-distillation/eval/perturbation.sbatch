@@ -7,7 +7,7 @@
 #SBATCH --requeue
 #SBATCH --gres=gpu:1,vram:45G
 #SBATCH --exclude=compute-g-17-[145-161,165,169],compute-gc-17-[242,245-247]  # no bf16 (RTX 8000, V100, A100 MIG); g-17-169, gc-17-242: GPU faults
-#SBATCH --time=12:00:00
+#SBATCH --time=1-00:00:00  # 12 h cost up to 8 in-flight episodes per job at each limit
 #SBATCH --cpus-per-task=11
 #SBATCH --mem=96G
 #SBATCH --output=/n/scratch/users/e/edk005/vla/on-policy-distillation/logs/perturbation-%x-%j.out
