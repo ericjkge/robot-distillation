@@ -31,6 +31,8 @@ RUN_ARGS+=(trainer.eval_step="${CKPT_STEP:-0}")  # the step in the records' name
 if [ "$SPEED" = 1 ]; then
   RUN_ARGS+=(
     actor_rollout_ref.rollout.tensor_model_parallel_size="${SPEED_TP:?set by the model file}"
+    # one agent-loop process per session: PEAR's 8 decoding slots per process leave none below 4 replicas
+    run_sizes.seqs_per_agent_worker=2
     actor_rollout_ref.rollout.enable_prefix_caching=true  # a session's next round prefills only its new tokens
     "+actor_rollout_ref.rollout.custom.lmcache={enable: false}"  # one session's prefixes fit its replica's KV cache
     +actor_rollout_ref.rollout.custom.request_timing=true  # patch 0047: each request's engine timestamps
