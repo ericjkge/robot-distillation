@@ -16,7 +16,7 @@ else
 fi
 # a claim is a job id or a name for a shard run elsewhere (colab: colab/accuracy.sh, modal: modal/app.py), never taken
 # back; a claim of a job still queued is taken over (that job cancelled): a GPU in hand beats one waiting in the queue
-declare -F running > /dev/null || running() { [[ ! $1 =~ ^[0-9]+$ ]] || squeue -h -j "$1" -t R 2> /dev/null | grep -q .; }
+declare -F running > /dev/null || running() { [[ ! $1 =~ ^[0-9]+$ ]] || squeue -h -j "$1" -t R,CF 2> /dev/null | grep -q .; }  # CF: just started
 declare -F queued > /dev/null || queued() { [[ $1 =~ ^[0-9]+$ ]] && squeue -h -j "$1" -t PD 2> /dev/null | grep -q .; }
 left() {  # left <i>: the episodes of shard i not yet recorded (main's opd.episodes)
   (cd "$CODE" && PYTHONPATH=src "$OUT/work/envs/verl/bin/python" -m opd.episodes "$EPISODES" "$SET/shard-$1-of-$n" \
