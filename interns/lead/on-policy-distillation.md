@@ -205,3 +205,20 @@
     before the expiry, and set its 3 pending jobs to 12 h too (cancel and
     resubmit). Resumes skip recorded episodes, so overlap is harmless.
     9B-SFT and compressed Pro stay as they are. Report starts.
+18. **Three-way Pro split, no overlap** (the human, Dec 10 14:10). One owner
+    per shard (8 shards of 60 per model, `libero_pro_every20.json`, code
+    4638640, `GPU=generic`):
+    - **O2:** SFT-OPD shards 0-4 only. Keep their running jobs; queue 12 h
+      replacements for 0-4 now so they wait before the ~midnight expiry.
+      Cancel every pending 9B-SFT and compressed Pro job, and stop
+      submitting them. Shards 5-7 of SFT-OPD: cancel pending jobs for them
+      now; shard 5's running job keeps going until the teammate starts
+      shard 5, then cancel it (the lead will say).
+    - **Modal, $100 hard cap:** 9B-SFT Pro, all remaining (169). Copy O2's
+      9B-SFT Pro records to the volume first so only missing episodes run;
+      go shard by shard; at $100 stop and report which shards are done and
+      which are untouched (those go to the teammate). Report spend every
+      2 h.
+    - **Teammate:** SFT-OPD shards 5-7, then compressed. The lead hands
+      them O2's shard-5 records.
+    At the end, merge per model; done = `opd.report` missing 0.
