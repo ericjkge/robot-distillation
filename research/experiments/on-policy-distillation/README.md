@@ -91,3 +91,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 **Suggestion (not applied):** put the Pro jobs on `gpu_quad` alone (or ahead of the multi-partition copies). The three-partition request seems to be estimated against `gpu`, not the earliest partition.
 
 22:34 Dec 9: no change (24 Pro jobs pending, earliest estimate Dec 13 04:20; Pro 83, 311, 18 of 480); FairShare 0.415; nothing on Modal. The `gpu_quad`-only suggestion (item 16) awaits the lead.
+23:05 Dec 9: no change (24 Pro jobs pending, earliest estimate Dec 13 07:10); FairShare 0.422; nothing on Modal.
