@@ -93,3 +93,18 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 22:34 Dec 9: no change (24 Pro jobs pending, earliest estimate Dec 13 04:20; Pro 83, 311, 18 of 480); FairShare 0.415; nothing on Modal. The `gpu_quad`-only suggestion (item 16) awaits the lead.
 23:05 Dec 9: no change (24 Pro jobs pending, earliest estimate Dec 13 07:10); FairShare 0.422; nothing on Modal.
 23:37 Dec 9: no change (24 Pro jobs pending, earliest estimate Dec 13 06:10); FairShare 0.429; nothing on Modal.
+
+**LIBERO-Pro on `gpu_quad` alone (the human through the lead, 00:00 Dec 10).**
+- **What changed:** the loop's placement is now `--partition=gpu_quad --qos=gpuquad_qos` (`gpu_requeue` alone below FairShare 0.15, item 6). It cancelled the 24 pending Pro jobs (none had started) and resubmitted them at 4 h, 64 GB, 11 CPUs.
+- **Exclude list** (`eval/perturbation.sbatch`): `compute-g-17-[145-161,165],compute-gc-17-[245-247]`, i.e. RTX 8000, V100, A100 MIG and RTX 6000.
+- **The L40S nodes are back in, as the human asked:**
+  - g-17-169, which had an uncorrectable ECC error on Nov 30, is in `gpu_quad`.
+  - gc-17-242, which said "No CUDA GPUs" on Dec 8–9, is not in `gpu_quad`.
+  - **Watch:** if a Pro job fails at start on g-17-169, it goes back on the list.
+- **Start estimates (00:10 Dec 10):**
+  - step-100 Pro: Dec 13 03:20 to 16:10.
+  - SFT 9B Pro: Dec 13 19:20 to Dec 14 08:10.
+  - first2-r2 Pro: Dec 14 11:20 to 15:20, five with no estimate yet.
+  - They come in pairs 4 h apart, as if backfill plans our jobs serially on two GPU slots.
+  - No per-user limit shows: the association allows cpu=2000 and mem=20000G, and `gpuquad_qos` has no limits.
+- **Comparison:** a fresh test job at 23:58 was estimated for Dec 10 21:33 on compute-g-17-163. The queued jobs are not getting the slots a lone job would.
