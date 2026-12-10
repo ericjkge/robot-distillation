@@ -26,8 +26,10 @@ mkdir -p "$SET/claims"
 exec 8> "$SET/claims/.lock"
 flock 8
 next=
+# $SET/shards, if present, lists the only shards this cluster may run (one owner per shard: the lead's item 18)
+shards=$(cat "$SET/shards" 2> /dev/null || seq 0 $((n - 1)))
 for pass in stopped fresh; do
-  for ((i = 0; i < n; i++)); do
+  for i in $shards; do
     claim=$SET/claims/$i
     if [ -e "$claim" ]; then
       # a job's own claim, from before a requeue, counts as stopped: it takes its shard up again

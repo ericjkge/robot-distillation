@@ -150,3 +150,15 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 13:00 Dec 10: step-100 Pro 150/480 (+14) on 6 running 12 h jobs (2 pending); SFT 9B and first2-r2 Pro pending; FairShare 0.236 (falling ~0.07 an hour: 0.15 ~14:15, after which item 6 moves pending jobs to `gpu_requeue`).
 13:31 Dec 10: step-100 Pro 150/480 on 6 running 12 h jobs; FairShare 0.203 (0.15 ~14:15).
 14:03 Dec 10: step-100 Pro 150/480 on 6 running 12 h jobs (batches in flight since ~11:37–12:00); FairShare 0.180 (0.15 ~14:40).
+
+**Item 18 (14:15 Dec 10): three-way Pro split, one owner per shard.** O2's part, applied:
+- **Owner limit:** `eval/relay.sh` now honours `$SET/shards`, the only shards a cluster may run, and running jobs read it when they finish. Stub-tested: with 0–4 all running it exits rather than take 5–7. For step-100 Pro, `shards` is `0 1 2 3 4`.
+- **Kept:** the running jobs for shards 0–4 (62450088, -092, -090, -091, -093) and shard 5's (62450094), until the lead says the teammate has started shard 5.
+- **Replacements:** 12 h jobs for shards 0–4 (62497187–91, `gpu_quad`), each after its shard's job ends (`--dependency=afterany`).
+- **Cancelled:** every pending SFT 9B and first2-r2 Pro job (16) and step-100's 2 pending jobs (none had started). The loop is stopped, so nothing is resubmitted.
+- **Records at 14:15, by shard 0–7:**
+  - step-100 Pro: 30/27/29/33/29/2/0/0 (150).
+  - SFT 9B Pro: 60/60/60/60/37/25/9/0 (311; 169 left).
+  - first2-r2 Pro: 18/0/0/0/0/0/0/0.
+- **Fair-share floor:** these replacements are pending `gpu_quad` jobs. Item 6's floor would move them to `gpu_requeue` below 0.15 (FairShare 0.180), and the loop that applied it is stopped; the floor is now applied by hand.
+- **Modal part (SFT 9B Pro, 169 episodes, $100 cap): on hold.** The human told this session directly (Dec 9 19:35): "don't run anything on modal yet". The session asks the human to confirm before any Modal spend.
