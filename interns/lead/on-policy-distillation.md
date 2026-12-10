@@ -222,3 +222,10 @@
     - **Teammate:** SFT-OPD shards 5-7, then compressed. The lead hands
       them O2's shard-5 records.
     At the end, merge per model; done = `opd.report` missing 0.
+19. **Modal: finish 9B-SFT Pro** (the human, Dec 10 ~14:30, in the lead
+    session: "we can go over the cap a little bit. but we need 9B SFT to
+    finish on modal."). Run 9B-SFT Pro shards 4-7 (169 left) to completion
+    on Modal, starting from O2's records. Soft cap $100, hard stop $150;
+    report spend every 2 h. Use a plainly named environment
+    (`robot-distillation`), not the NRFM one. Same code 4638640, episode
+    file, checkpoint 82a14d6a, `GPU=generic`, H100 pinned.
