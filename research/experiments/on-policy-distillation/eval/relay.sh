@@ -24,25 +24,38 @@ left() {  # left <i>: the episodes of shard i not yet recorded (main's opd.episo
 }
 mkdir -p "$SET/claims"
 exec 8> "$SET/claims/.lock"
-flock 8
-next=
 # $SET/shards, if present, lists the only shards this cluster may run (one owner per shard: the lead's item 18)
 shards=$(cat "$SET/shards" 2> /dev/null || seq 0 $((n - 1)))
-for pass in stopped fresh; do
-  for i in $shards; do
-    claim=$SET/claims/$i
-    if [ -e "$claim" ]; then
-      # a job's own claim, from before a requeue, counts as stopped: it takes its shard up again
-      if [ "$pass" != stopped ] || { [ "$(cat "$claim")" != "${SLURM_JOB_ID:-}" ] && running "$(cat "$claim")"; }; then continue; fi
-    else
-      [ "$pass" = fresh ] || continue
-    fi
-    [ -n "$(left "$i")" ] || continue
-    next=$i
-    break 2
+pick() {  # next: the shard to take (empty: none)
+  next=
+  for pass in stopped fresh; do
+    for i in $shards; do
+      claim=$SET/claims/$i
+      if [ -e "$claim" ]; then
+        # a job's own claim, from before a requeue, counts as stopped: it takes its shard up again
+        if [ "$pass" != stopped ] || { [ "$(cat "$claim")" != "${SLURM_JOB_ID:-}" ] && running "$(cat "$claim")"; }; then continue; fi
+      else
+        [ "$pass" = fresh ] || continue
+      fi
+      [ -n "$(left "$i")" ] || continue
+      next=$i
+      break 2
+    done
   done
+}
+# a job that has run no shard yet waits for a held shard to free (every 2 min, up to 2 h) instead of giving up its GPU;
+# one that has (its id is in a claim) leaves
+grep -qx "${SLURM_JOB_ID:-none}" "$SET"/claims/[0-9]* 2> /dev/null && waits=0 || waits=60
+for ((try = 0; ; try++)); do
+  flock 8
+  pick
+  [ -n "$next" ] && break
+  held=; for i in $shards; do [ -z "$(left "$i")" ] || held=$i; done
+  flock -u 8
+  [ -n "$held" ] && ((try < waits)) || { echo "relay: every shard is done or running"; exit 0; }
+  echo "relay: shard $held is held; waiting"
+  sleep 120
 done
-[ -n "$next" ] || { echo "relay: every shard is done or running"; exit 0; }
 if [ -e "$SET/claims/$next" ] && queued "$(cat "$SET/claims/$next")"; then
   scancel "$(cat "$SET/claims/$next")"
   echo "relay: took shard $next from queued job $(cat "$SET/claims/$next")"

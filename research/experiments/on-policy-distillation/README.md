@@ -162,3 +162,15 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
   - first2-r2 Pro: 18/0/0/0/0/0/0/0.
 - **Fair-share floor:** these replacements are pending `gpu_quad` jobs. Item 6's floor would move them to `gpu_requeue` below 0.15 (FairShare 0.180), and the loop that applied it is stopped; the floor is now applied by hand.
 - **Modal part (SFT 9B Pro, 169 episodes, $100 cap): on hold.** The human told this session directly (Dec 9 19:35): "don't run anything on modal yet". The session asks the human to confirm before any Modal spend.
+
+**Shards 0–4 handover (the lead, 14:50 Dec 10).** `eval/relay.sh` now makes a job that has run no shard yet (its id in no claim) wait for a held shard: it checks every 2 min, up to 2 h, instead of exiting. A job that has run a shard still leaves when nothing is free, so a running job never idles on its GPU. Stub-tested: a fresh job waits, then takes the shard when it frees; a job with a claim exits. The `afterany` replacements (62497187–91) were cancelled and resubmitted with `--begin`, 90 min before each running job's end; 12 h, `gpu_quad`, allow-list 0–4.
+
+| Shard | Running job, ends | Replacement, begins |
+| --- | --- | --- |
+| 0 | 62450088, 23:36 | 62497921, 22:06 |
+| 1 | 62450092, 00:02 | 62497926, 22:32 |
+| 2 | 62450090, 00:02 | 62497931, 22:32 |
+| 3 | 62450091, 00:02 | 62497936, 22:32 |
+| 4 | 62450093, 00:08 | 62497938, 22:38 |
+
+**Item 19 (14:45 Dec 10): SFT 9B Pro on Modal, approved by the human in this session ("yes, but the environment name must be test").** Environment `test` created; `modal/pro.py` (main 4638640, `libero_pro_every20.json`, `eddykang06/qwen3.5-9b-pear-libero-sft` at 82a14d6a, `GPU=generic`, H100 pinned and checked, 32 episodes at once, 24 CPUs, 160 GB; volume `opd-pro`) uploads O2's SFT 9B Pro records for shards 4–7 first, then runs each shard's missing episodes (23, 35, 51, 60 = 169, checked on O2) on its own H100. Launched ~14:45 (image build for LIBERO-Pro first). Soft cap $100, hard stop $150; spend from `modal billing report` for the environment, every 2 h.
