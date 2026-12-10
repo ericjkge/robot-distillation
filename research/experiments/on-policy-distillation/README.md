@@ -135,3 +135,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 - The loop now submits every Pro set at 12 h.
 - Jobs now: step-100 Pro has 5 running 4 h jobs (likely killed ~07:00 with their batches lost) and 8 pending 12 h jobs; SFT 9B and first2-r2 Pro have 8 pending 12 h jobs each.
 - The fair-share floor (item 6) holds as written until the human answers.
+06:23 Dec 10: step-100 Pro still 115/480 (5 running 4 h jobs, batches unfinished); 24 twelve-hour Pro jobs pending on `gpu_quad`; FairShare 0.223 (0.15 ~07:20).
