@@ -7,9 +7,9 @@
 #SBATCH --requeue
 #SBATCH --gres=gpu:1,vram:45G
 #SBATCH --exclude=compute-g-17-[145-161,165,169],compute-gc-17-[242,245-247]  # no bf16 (RTX 8000, V100, A100 MIG); g-17-169, gc-17-242: GPU faults
-#SBATCH --time=1-00:00:00  # 12 h cost up to 8 in-flight episodes per job at each limit
+#SBATCH --time=4:00:00  # the lead's item 15: short jobs backfill into free L40S/A40 slots; a job resumes from its records
 #SBATCH --cpus-per-task=11
-#SBATCH --mem=96G
+#SBATCH --mem=64G  # item 15: peak RSS ~45 GB
 #SBATCH --output=/n/scratch/users/e/edk005/vla/on-policy-distillation/logs/perturbation-%x-%j.out
 C=/n/scratch/users/e/edk005/vla/on-policy-distillation/code/4638640
 export NAME=${EVAL_NAME:?} KIND=perturbation SESSIONS=8 CODE_SHA=4638640 SHARD=0/8 MODEL_FILE=configs/models/qwen3_5_9b.sh \
