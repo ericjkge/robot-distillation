@@ -177,3 +177,70 @@ def test_speed_report_compares_runs_on_the_same_gpu_only(tmp_path):
     (student / "sub" / "speed.json").write_text(json.dumps({"gpu": "generic", "gpu_name": "x", "tp": 1}))
     with pytest.raises(AssertionError, match="2 speed setups"):
         speed_setup(student)
+
+
+def speed_module():
+    modules = {
+        "pear.agent_loop.agent_loop": ModuleType("pear.agent_loop.agent_loop"),
+        "pear.utils.file_utils": ModuleType("pear.utils.file_utils"),
+    }
+    modules["pear.agent_loop.agent_loop"].PearAgentLoop = FakePearAgentLoop
+    modules["pear.utils.file_utils"].append_line = None
+    with mock.patch.dict(sys.modules, modules):
+        sys.modules.pop("opd.speed", None)
+        return importlib.import_module("opd.speed")
+
+
+class Output(SimpleNamespace):
+    def model_copy(self, update):
+        return Output(**{**vars(self), **update})
+
+
+class CharTokenizer:
+    """One token per character."""
+
+    def encode(self, text, add_special_tokens=False):
+        return [ord(c) for c in text]
+
+    def decode(self, ids):
+        return "".join(chr(i) for i in ids)
+
+
+def capped(answers, cap=10, max_tokens=1000):
+    """ThinkCap over a server that answers each request with the next of answers (cut at its max_tokens)."""
+    speed, tokenizer, requests = speed_module(), CharTokenizer(), []
+
+    async def generate(*, prompt_ids, sampling_params, **kwargs):
+        text = answers[len(requests)][: sampling_params["max_tokens"]]
+        requests.append((tokenizer.decode(prompt_ids), sampling_params["max_tokens"]))
+        n = len(text)
+        timing = {"queued_ts": 1.0 * len(requests), "last_token_ts": 10.0 * len(requests), "num_generation_tokens": n}
+        return Output(
+            token_ids=tokenizer.encode(text),
+            log_probs=None,
+            stop_reason="completed",
+            num_preempted=0,
+            extra_fields={"request_timing": timing},
+        )
+
+    server = speed.ThinkCap(SimpleNamespace(generate=generate), cap, tokenizer)
+    output = asyncio.run(server.generate(prompt_ids=tokenizer.encode("P"), sampling_params={"max_tokens": max_tokens}))
+    return speed, tokenizer.decode(output.token_ids), output.extra_fields["request_timing"], requests
+
+
+def test_think_cap_leaves_a_turn_that_closes_its_reasoning_in_time():
+    _, text, timing, requests = capped(["abc</think>{}"], cap=20)
+    assert text == "abc</think>{}" and len(requests) == 1 and "think_capped" not in timing
+
+
+def test_think_cap_closes_a_long_reasoning_and_asks_for_the_answer():
+    speed, text, timing, requests = capped(["x" * 50, "{}"], cap=10)
+    assert text == "x" * 10 + speed.THINK_CAP_TEXT + "{}"
+    assert requests[0] == ("P", 10) and requests[1] == ("P" + "x" * 10 + speed.THINK_CAP_TEXT, 10)
+    assert timing["think_capped"] and timing["queued_ts"] == 1.0 and timing["last_token_ts"] == 20.0
+    assert timing["num_generation_tokens"] == 12  # both requests' generated tokens, not the appended ones
+
+
+def test_think_cap_is_off_when_the_turn_may_not_exceed_it():
+    _, text, _, requests = capped(["x" * 50], cap=10, max_tokens=8)
+    assert text == "x" * 8 and requests == [("P", 8)]

@@ -6,7 +6,7 @@
 # on the model's own tensor parallelism (its file's SPEED_TP), PEAR's agent loop timed (src/opd/speed.py).
 # EPISODES=<file> evaluates another, e.g. PEAR's full set or a shard (python -m opd.episodes).
 #   MODEL_FILE=configs/models/<model>.sh MODEL=<model dir> RUN=<run dir> [CKPT_STEP=<checkpoint step>] \
-#     [BENCH=libero|libero_plus|libero_pro] [SPEED=1] bash scripts/run.sh scripts/eval.sh [overrides]
+#     [BENCH=libero|libero_plus|libero_pro] [SPEED=1 [THINK_CAP=<tokens>]] bash scripts/run.sh scripts/eval.sh [overrides]
 # The teacher's effort is an override: +data.apply_chat_template_kwargs.reasoning_effort=xhigh (or low).
 source "$(dirname "$0")/common.sh"
 
@@ -38,12 +38,14 @@ if [ "$SPEED" = 1 ]; then
     +actor_rollout_ref.rollout.custom.request_timing=true  # patch 0047: each request's engine timestamps
     actor_rollout_ref.rollout.agent.agent_loop_config_path="$ROOT/configs/agent_loop_speed.yaml"
   )
+  # THINK_CAP=<tokens>: a turn's reasoning stops there and the model answers (src/opd/speed.py's ThinkCap)
+  [ -z "${THINK_CAP:-}" ] || RUN_ARGS+=("+ray_kwargs.ray_init.runtime_env.env_vars.THINK_CAP='$THINK_CAP'")
   # what the run's times depend on, which opd.report checks before comparing two runs: the GPU, and the CPU, which
   # runs the simulators (Cannon's H200s come in AMD and Intel machines)
   mkdir -p "$RUN"
   gpu_name=$(nvidia-smi --query-gpu=name --format=csv,noheader -i 0 2>/dev/null || echo unknown)
   cpu_name=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -1)
-  printf '{"gpu": "%s", "gpu_name": "%s", "cpu_name": "%s", "tp": %s}\n' "$GPU" "$gpu_name" "${cpu_name:-unknown}" \
-    "$SPEED_TP" > "$RUN/speed.json"
+  printf '{"gpu": "%s", "gpu_name": "%s", "cpu_name": "%s", "tp": %s, "think_cap": %s}\n' "$GPU" "$gpu_name" \
+    "${cpu_name:-unknown}" "$SPEED_TP" "${THINK_CAP:-null}" > "$RUN/speed.json"
 fi
 pear_exec eval "$@"
