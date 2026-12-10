@@ -184,3 +184,12 @@
     pass if it finishes and `opd.report speed` gives decode tok/s, tokens and
     time per episode. Drop the `seqs_per_agent_worker` workaround from
     `modal/speed.py` (main has it now). `GPU=generic` for every speed eval.
+15. **Shorter jobs for backfill** (the human, Dec 9 19:30). Nothing has
+    started since 15:00 (all pending on Priority, estimate Dec 13), while
+    O2 has free L40S/A40 slots that 24 h jobs can't backfill into. Cancel
+    and resubmit every pending perturbation job with `--time=4:00:00`,
+    `--mem=64G` (peak RSS ~45 GB), still 11 CPUs and all three partitions,
+    excluding RTX 8000 and V100 nodes (sm < 8.0). Everything else is
+    unchanged: model files, code 4638640, episode files, run dirs; jobs
+    resume from recorded episodes. Same order as item 12. Report how many
+    start within 2 h.
