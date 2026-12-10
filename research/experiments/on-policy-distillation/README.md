@@ -110,3 +110,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 - **Comparison:** a fresh test job at 23:58 was estimated for Dec 10 21:33 on compute-g-17-163. The queued jobs are not getting the slots a lone job would.
 
 00:37 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest estimate Dec 13 07:10; Pro 83, 311, 18 of 480); FairShare 0.441; nothing on Modal.
+01:09 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 07:10); FairShare 0.446; nothing on Modal.
