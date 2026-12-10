@@ -199,3 +199,9 @@
     16:00 on compute-g-17-166, while ours say Dec 13. Drop those two from
     the exclusion unless a job failed there (say which, if so); keep RTX
     8000, V100, MIG and RTX 6000 excluded. Report the new start estimates.
+17. **Keep SFT-OPD Pro running** (the human, Dec 10 04:10). Its 5 running
+    4 h jobs end ~07:00. Now: submit 5 replacement SFT-OPD Pro jobs with
+    `--time=12:00:00` (gpu_quad, same 64G/11 CPUs/exclusions) so they queue
+    before the expiry, and set its 3 pending jobs to 12 h too (cancel and
+    resubmit). Resumes skip recorded episodes, so overlap is harmless.
+    9B-SFT and compressed Pro stay as they are. Report starts.
