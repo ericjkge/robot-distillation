@@ -179,3 +179,8 @@
     item 12. Item 6's floor still applies: at < 0.15 new jobs and pending
     ones drop back to `gpu_requeue` only. Report the FairShare and jobs
     started within an hour.
+14. **Speed eval fixed on main** (PR #18, merged; main eed095b). Rebuild the Modal
+    image at eed095b and rerun the pilot's generic check on 1 episode (~$3):
+    pass if it finishes and `opd.report speed` gives decode tok/s, tokens and
+    time per episode. Drop the `seqs_per_agent_worker` workaround from
+    `modal/speed.py` (main has it now). `GPU=generic` for every speed eval.
