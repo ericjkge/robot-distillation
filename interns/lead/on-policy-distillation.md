@@ -227,5 +227,5 @@
     finish on modal."). Run 9B-SFT Pro shards 4-7 (169 left) to completion
     on Modal, starting from O2's records. Soft cap $100, hard stop $150;
     report spend every 2 h. Use a plainly named environment
-    (`robot-distillation`), not the NRFM one. Same code 4638640, episode
+    (`test`, the human Dec 10), not the NRFM one. Same code 4638640, episode
     file, checkpoint 82a14d6a, `GPU=generic`, H100 pinned.
