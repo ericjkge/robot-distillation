@@ -116,3 +116,13 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 02:43 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 04:10); FairShare 0.461; nothing on Modal.
 **03:14 Dec 10: the first `gpu_quad` Pro job started** (62429732, ~02:50, compute-g-17-163, A40; step-100 shard 0; code 4638640, the step-100 path, 8 episodes in flight, no errors); step-100 Pro 86/480. Estimates moved up to today: the next step-100 Pro jobs at 05:16, 06:49, 09:20, 10:50, 13:20. FairShare 0.458.
 03:45 Dec 10: 5 step-100 Pro jobs running on `gpu_quad` (compute-g-17-162 2, g-17-163 3); step-100 Pro 109/480 (+26 since 03:14); 3 more step-100 jobs estimated Dec 11 06:00–14:00; SFT 9B and first2-r2 Pro still pending; FairShare 0.423 (falling: `gpu_quad` bills 5.0 per GPU).
+
+**Item 17 (04:15 Dec 10): keep SFT-OPD (step-100) Pro running.**
+- **New script:** `eval/perturbation-12h.sbatch` is `eval/perturbation.sbatch` with `--time=12:00:00`; `interns/bin/submit` refuses `--time` on the command line. It keeps `gpu_quad` and `gpuquad_qos`, 64 GB, 11 CPUs, `gpu:1,vram:45G` and the same exclusions.
+- **Jobs:**
+  - Cancelled step-100's 3 pending 4 h jobs (62429737–39).
+  - Submitted 8 twelve-hour jobs: 5 replacements for the running 4 h jobs (62429732–36, ending ~06:50–07:25) and the 3 resubmissions. IDs 62450088, -090, -091, -092, -093, -094, -095, -097.
+  - All 8 pending on `gpu_quad`, no estimate yet.
+  - A job that starts while every shard is claimed by a running job exits at once; one starting after an expiry resumes that shard from its records.
+- **The loop:** now submits step-100 Pro with the 12 h script and counts the `-12h` names, so nothing surplus is added. SFT 9B and first2-r2 Pro stay at 4 h.
+- **Progress:** step-100 Pro 109/480 at 03:45. Starts are reported when they happen.
