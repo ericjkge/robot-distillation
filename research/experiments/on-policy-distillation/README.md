@@ -140,3 +140,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 07:25 Dec 10: all 5 step-100 4 h Pro jobs reached their limits (batches lost, as the lead expected); step-100 Pro 118/480; nothing runs; 24 twelve-hour Pro jobs pending on `gpu_quad`; FairShare 0.187 (recovering now).
 07:57 Dec 10: nothing runs; 24 twelve-hour Pro jobs pending on `gpu_quad`, earliest estimate Dec 13 22:30; Pro 118, 311, 18 of 480; FairShare 0.199.
 08:38 Dec 10: nothing runs; 24 twelve-hour Pro jobs pending on `gpu_quad`, earliest estimate Dec 13 14:30; Pro 118, 311, 18 of 480; FairShare 0.214.
+09:09 Dec 10: nothing runs; 24 twelve-hour Pro jobs pending on `gpu_quad`, earliest estimate Dec 12 11:30; Pro 118, 311, 18 of 480; FairShare 0.226.
