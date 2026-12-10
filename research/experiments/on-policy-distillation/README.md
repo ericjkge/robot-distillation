@@ -126,3 +126,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
   - A job that starts while every shard is claimed by a running job exits at once; one starting after an expiry resumes that shard from its records.
 - **The loop:** now submits step-100 Pro with the 12 h script and counts the `-12h` names, so nothing surplus is added. SFT 9B and first2-r2 Pro stay at 4 h.
 - **Progress:** step-100 Pro 109/480 at 03:45. Starts are reported when they happen.
+04:38 Dec 10: step-100 Pro 115/480 on its 5 running 4 h jobs; its 8 twelve-hour jobs pending; SFT 9B and first2-r2 Pro pending; FairShare 0.333 (falling ~0.09 an hour with 5 `gpu_quad` jobs: 0.15 in ~2 h).
