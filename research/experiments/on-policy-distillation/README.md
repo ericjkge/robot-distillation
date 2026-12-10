@@ -78,3 +78,14 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 **LIBERO-Plus dropped (the human, 20:45 Dec 9): LIBERO-Pro first.** All 24 Plus jobs cancelled (none was running) and the Plus sets removed from the loop, so none is resubmitted; recorded Plus episodes stay on disk (step-100 159/503, SFT 9B 66/503, first2-r2 0). The loop now holds the three Pro sets only (step-100, SFT 9B, first2-r2; 8 jobs each, one per shard; 4 h, three partitions); the 24 Pro jobs moved to the top of our queue (`scontrol top`). Pro counts: step-100 83/480, SFT 9B 311/480, first2-r2 18/480. The group doc's LIBERO-Plus status cells (9B-SFT, 9B-SFT-OPD, 9B-SFT-compressed) now read DROPPED (read back); LIBERO-Pro stays RUNNING.
 
 **Item 15 report (21:28 Dec 9), for the lead.** Jobs started within 2 h of the 4 h resubmission (19:26): **none**. Pending: the 24 Pro jobs (Plus dropped at 20:45), all on `gpu,gpu_quad,gpu_requeue` with `gpuquad_qos`, 4 h, 64 GB, 11 CPUs, at the top of our queue; reason "None"; Slurm plans them for Dec 12–13. FairShare 0.399 (nothing of ours bills). Free L40S GPUs on owner nodes open to `gpu_requeue` (compute-gc-17-212 idle at 20:42) did not take them. Pro stays at step-100 83/480, SFT 9B 311/480, first2-r2 18/480: on O2 none finishes by Dec 11 unless the queue moves.
+
+**Item 16 (22:05 Dec 9), for the lead: both nodes stay excluded; jobs failed there.**
+- `compute-g-17-169` (L40S; gpu, gpu_quad): job 61352220 (SFT LIBERO shard, Nov 30 21:40) died at vLLM worker start with `torch.AcceleratorError: CUDA error: uncorrectable ECC error encountered` (log `accuracy-acc-sft-61352220.out`).
+- `compute-gc-17-242` (L40S; gpu_requeue): five jobs died at start on Dec 8–9: 62075522, 62075576, 62075577 (step-100 Pro) and 62063511 (step-100 LIBERO) with `RuntimeError: No CUDA GPUs are available` at import; 62063510 (step-100 LIBERO) exited after 3 s.
+- RTX 8000, V100, MIG and RTX 6000 stay excluded.
+
+**Start estimates (22:05):**
+- Our 24 pending Pro jobs (all three partitions): Dec 13 04:10–18:20, staggered by ~2 h as if queued serially.
+- A fresh 4 h test job: on `gpu,gpu_quad,gpu_requeue`, Dec 12 09:02 on compute-g-17-201 (gpu); on **`gpu_quad` alone, Dec 10 18:55 on compute-g-17-164**.
+
+**Suggestion (not applied):** put the Pro jobs on `gpu_quad` alone (or ahead of the multi-partition copies). The three-partition request seems to be estimated against `gpu`, not the earliest partition.
