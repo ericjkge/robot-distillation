@@ -149,3 +149,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 12:28 Dec 10: 6 step-100 12 h Pro jobs running on `gpu_quad` (2 pending); step-100 Pro 136/480 (+15); SFT 9B and first2-r2 Pro pending (earliest Dec 11 00:17); FairShare 0.270 (falling again).
 13:00 Dec 10: step-100 Pro 150/480 (+14) on 6 running 12 h jobs (2 pending); SFT 9B and first2-r2 Pro pending; FairShare 0.236 (falling ~0.07 an hour: 0.15 ~14:15, after which item 6 moves pending jobs to `gpu_requeue`).
 13:31 Dec 10: step-100 Pro 150/480 on 6 running 12 h jobs; FairShare 0.203 (0.15 ~14:15).
+14:03 Dec 10: step-100 Pro 150/480 on 6 running 12 h jobs (batches in flight since ~11:37–12:00); FairShare 0.180 (0.15 ~14:40).
