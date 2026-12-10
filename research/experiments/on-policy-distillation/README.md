@@ -114,3 +114,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 01:40 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 07:20); FairShare 0.451; nothing on Modal.
 02:11 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 07:50); FairShare 0.457; nothing on Modal.
 02:43 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 04:10); FairShare 0.461; nothing on Modal.
+**03:14 Dec 10: the first `gpu_quad` Pro job started** (62429732, ~02:50, compute-g-17-163, A40; step-100 shard 0; code 4638640, the step-100 path, 8 episodes in flight, no errors); step-100 Pro 86/480. Estimates moved up to today: the next step-100 Pro jobs at 05:16, 06:49, 09:20, 10:50, 13:20. FairShare 0.458.
