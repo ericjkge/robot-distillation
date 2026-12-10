@@ -193,3 +193,9 @@
     unchanged: model files, code 4638640, episode files, run dirs; jobs
     resume from recorded episodes. Same order as item 12. Report how many
     start within 2 h.
+16. **Excluded L40S nodes** (lead, Dec 9 22:00). The Pro jobs exclude
+    `compute-g-17-169` (gpu, gpu_quad) and `compute-gc-17-242` (gpu_requeue),
+    both L40S 48 GB. A fresh 4 h job on gpu_quad is estimated for Dec 10
+    16:00 on compute-g-17-166, while ours say Dec 13. Drop those two from
+    the exclusion unless a job failed there (say which, if so); keep RTX
+    8000, V100, MIG and RTX 6000 excluded. Report the new start estimates.
