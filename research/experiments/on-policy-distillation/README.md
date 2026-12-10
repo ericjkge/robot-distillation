@@ -113,3 +113,4 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 01:09 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 07:10); FairShare 0.446; nothing on Modal.
 01:40 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 07:20); FairShare 0.451; nothing on Modal.
 02:11 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 07:50); FairShare 0.457; nothing on Modal.
+02:43 Dec 10: no change (24 Pro jobs pending on `gpu_quad`, earliest Dec 13 04:10); FairShare 0.461; nothing on Modal.
