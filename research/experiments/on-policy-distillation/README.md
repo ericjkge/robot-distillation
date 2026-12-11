@@ -225,3 +225,4 @@ The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 /
 - **Records:** O2's shard 0–4 records are uploaded first, so only the 86 missing run (19/15/20/14/18).
 - **App and spend:** app `ap-g9sGypqoJMKAso9SnbsJoz` in environment `test`. Spend guard: hard stop $80, counted from 11:00 today. Spend is reported every 2 h.
 - **Shards 5–7:** done by the teammate and merged separately; O2's shard-5 records are dropped.
+12:27 Dec 11: the Modal image is rebuilding (~35 min CPU, <$1): `add_local_dir` copies O2's `code/4638640`, which changed since Dec 10 (untracked files from O2's runs), so the cache missed; the 5 H100 containers start after it. Spend estimate $2.77. O2: nothing of ours runs; FairShare 0.224.
