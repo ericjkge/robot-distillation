@@ -229,3 +229,12 @@
     report spend every 2 h. Use a plainly named environment
     (`test`, the human Dec 10), not the NRFM one. Same code 4638640, episode
     file, checkpoint 82a14d6a, `GPU=generic`, H100 pinned.
+20. **SFT-OPD Pro shards 0-4 on Modal, now** (the human, Dec 11 ~11:50).
+    Modal environment `test`. Minimal cost: one H100 per shard (5
+    containers), no extra splitting. First cancel O2's SFT-OPD Pro jobs
+    (3 running on shards 0-2, 2 pending for 3-4) and stop the manager from
+    resubmitting them; then copy O2's shard 0-4 records to the volume so
+    only the 86 missing run (19/15/20/14/18). Same code 4638640, episode
+    file, step-100 at 1c4f73cd, `GPU=generic`. Hard stop $80. Copy the
+    records back when done. Shards 5-7 are done by the teammate (merge
+    separately; O2's shard-5 records are dropped).
