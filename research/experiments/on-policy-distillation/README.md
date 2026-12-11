@@ -231,3 +231,4 @@ The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 /
 14:02 Dec 11: Modal SFT-OPD Pro still 28/86 new (long batches in flight); spend estimate $45.41 (billed $15.01 to 13:00), ~$32 an hour: $80 ~15:05, likely before every shard finishes. Asked the lead: let the guard stop at $80 (default), raise the cap (~$100–120 to finish), or stop slow shards.
 14:08 Dec 11: the human (through the lead, confirmed in this session): raise the SFT-OPD Pro Modal cap to $120 and let shards 0–4 finish. The guard now warns at $110 (no stop; the lead hears first) and stops at $120.
 14:44 Dec 11: Modal SFT-OPD Pro 70/86 new: **shards 0, 3, 4 done** (19, 14, 18); shards 1 at 8/15, 2 at 11/20 on 2 containers; spend billed $48.53 to 14:00, estimate $62.29 (~$13 an hour now).
+15:16 Dec 11: Modal SFT-OPD Pro 85/86 new (shards 0, 1, 3, 4 done; shard 2 at 19/20 on the last container); spend billed $75.12 to 15:00, estimate $76.51.
