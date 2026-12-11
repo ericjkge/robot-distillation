@@ -18,9 +18,9 @@ Success rates (%) ± one standard error, from `opd.report summary` with `missing
 |---|---|---|---|---|---|
 | Teacher, xhigh effort | 75.00 | 85.83 | 46.67 | 39.17 | 61.67 ± 2.22 |
 | 9B-SFT | 59.17 | 65.00 | 40.00 | 15.00 | 44.79 ± 2.27 |
-| 9B-SFT-OPD (partial: shards 0–4, 300 of 480) | 69.33 | 80.00 | 42.67 | 12.00 | 51.00 ± 2.89 |
+| 9B-SFT-OPD | 68.33 | 77.50 | 35.00 | 13.33 | 48.54 ± 2.28 |
 
-The shards split every suite evenly, so the partial row is an unbiased estimate (75 episodes per suite). 9B-SFT by perturbation: language 53.33, object 45.83, swap 40.00, task 40.00.
+By perturbation (language / object / swap / task): 9B-SFT 53.33 / 45.83 / 40.00 / 40.00; 9B-SFT-OPD 60.83 / 48.33 / 44.17 / 40.83.
 
 ## Setup
 
