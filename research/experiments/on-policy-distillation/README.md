@@ -199,3 +199,4 @@ The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 /
 00:27 Dec 11: all step-100 Pro jobs have ended (shards 0–5, 12 h limits); O2 has nothing running. Step-100 Pro 226/480 (41/43/39/46/42/15/0/0); O2's shards 0–4 need 89 more; the 5 replacements are estimated Dec 21–24; FairShare 0.044; nothing on Modal. Shard 5 (15/60) is the teammate's now.
 00:59 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements estimated Dec 23–25); FairShare 0.051; nothing on Modal; no reply from the lead on Modal for shards 0–4.
 01:30 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements estimated Dec 21–25); FairShare 0.058; nothing on Modal.
+02:01 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements estimated Dec 21–25); FairShare 0.067; nothing on Modal.
