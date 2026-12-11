@@ -20,7 +20,7 @@ class FakePearAgentLoop:
     rounds - 1 actions are stepped (the last round's answer ends the episode, as a parse failure or the budget does)."""
 
     def __init__(self, server_manager, tools, rounds):
-        self.server_manager, self.tools, self.rounds = server_manager, tools, rounds
+        self.server_manager, self.tools, self.rounds, self.tokenizer = server_manager, tools, rounds, None
 
     async def run(self, sampling_params, **kwargs):
         self.tool = self.tools["libero"]
@@ -179,16 +179,12 @@ def test_speed_report_compares_runs_on_the_same_gpu_only(tmp_path):
         speed_setup(student)
 
 
-def speed_module():
-    modules = {
-        "pear.agent_loop.agent_loop": ModuleType("pear.agent_loop.agent_loop"),
-        "pear.utils.file_utils": ModuleType("pear.utils.file_utils"),
-    }
+def think_cap_module():
+    modules = {"pear.agent_loop.agent_loop": ModuleType("pear.agent_loop.agent_loop")}
     modules["pear.agent_loop.agent_loop"].PearAgentLoop = FakePearAgentLoop
-    modules["pear.utils.file_utils"].append_line = None
     with mock.patch.dict(sys.modules, modules):
-        sys.modules.pop("opd.speed", None)
-        return importlib.import_module("opd.speed")
+        sys.modules.pop("opd.think_cap", None)
+        return importlib.import_module("opd.think_cap")
 
 
 class Output(SimpleNamespace):
@@ -208,7 +204,7 @@ class CharTokenizer:
 
 def capped(answers, cap=10, max_tokens=1000):
     """ThinkCap over a server that answers each request with the next of answers (cut at its max_tokens)."""
-    speed, tokenizer, requests = speed_module(), CharTokenizer(), []
+    speed, tokenizer, requests = think_cap_module(), CharTokenizer(), []
 
     async def generate(*, prompt_ids, sampling_params, **kwargs):
         text = answers[len(requests)][: sampling_params["max_tokens"]]
@@ -244,3 +240,11 @@ def test_think_cap_closes_a_long_reasoning_and_asks_for_the_answer():
 def test_think_cap_is_off_when_the_turn_may_not_exceed_it():
     _, text, _, requests = capped(["x" * 50], cap=10, max_tokens=8)
     assert text == "x" * 8 and requests == [("P", 8)]
+
+
+def test_think_cap_is_off_without_the_setting():
+    think_cap, server = think_cap_module(), object()
+    with mock.patch.dict("os.environ", {"THINK_CAP": ""}):
+        assert think_cap.think_capped(server, CharTokenizer()) is server
+    with mock.patch.dict("os.environ", {"THINK_CAP": "16384"}):
+        assert isinstance(think_cap.think_capped(server, CharTokenizer()), think_cap.ThinkCap)

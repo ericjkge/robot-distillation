@@ -25,6 +25,7 @@ ROOT=${ROOT:-$HOME/robot-distillation}  # under sbatch this file runs from a cop
 cd "$ROOT"
 : "${RUN:?the attempt directory, with its episodes.json}" "${MODEL:?the model dir}"
 MODEL_FILE=${MODEL_FILE:-configs/models/qwen3_5_9b.sh}
+BENCH=${BENCH:-libero_pro}  # libero for accuracy (pro_submit.sh); THINK_CAP, if set, reaches eval.sh too
 GPUS=$(nvidia-smi -L | wc -l)
 
 n=$("$WORK_DIR/envs/verl/bin/python" -c "import json,sys;print(len(json.load(open(sys.argv[1]))['env']))" "$RUN/episodes.json")
@@ -36,7 +37,7 @@ GUARD=$!
 trap 'kill $GUARD 2> /dev/null || true' EXIT
 
 unset SLURM_JOB_NODELIST  # this one machine (run.sh), as the handoff's runs
-RUN=$RUN SESSIONS_PER_REPLICA=8 LIBERO_SERVERS=$((4 * GPUS)) BENCH=libero_pro EPISODES=$RUN/episodes.json \
+RUN=$RUN SESSIONS_PER_REPLICA=8 LIBERO_SERVERS=$((4 * GPUS)) BENCH=$BENCH EPISODES=$RUN/episodes.json \
   MODEL_FILE=$MODEL_FILE MODEL=$MODEL \
   bash scripts/run.sh scripts/eval.sh transfer_queue.backend.SimpleStorage.num_data_storage_units=2 \
   > "$RUN/driver.log" 2>&1  # common.sh tees the step into train.log

@@ -199,6 +199,16 @@ def test_a_speed_run_records_what_its_times_depend_on(run_step, tmp_path):
     assert setup["gpu"] == "generic" and setup["tp"] == 1 and setup["gpu_name"] and setup["cpu_name"]
 
 
+@pytest.mark.parametrize("speed", ["0", "1"])
+def test_a_capped_run_caps_through_its_agent_loop(run_step, tmp_path, speed):
+    """THINK_CAP reaches the workers; an accuracy run uses PEAR's loop with the cap, a speed run its timed loop."""
+    _, args = run_step("eval.sh", SPEED=speed, THINK_CAP=16384, **STEPS["eval.sh"])
+    assert value(args, "ray_kwargs.ray_init.runtime_env.env_vars.THINK_CAP") == "'16384'"
+    loop = "agent_loop_speed.yaml" if speed == "1" else "agent_loop_capped.yaml"
+    assert value(args, "actor_rollout_ref.rollout.agent.agent_loop_config_path") == str(ROOT / "configs" / loop)
+    assert json.loads((tmp_path / "run" / "think_cap.json").read_text()) == {"think_cap": 16384}
+
+
 @pytest.mark.parametrize("model_file", sorted(MODELS.glob("*.sh")), ids=lambda path: path.stem)
 def test_model_files_name_one_pinned_revision(model_file):
     # PEAR's download script reads these two assignments with sed: each must appear once, the revision a commit

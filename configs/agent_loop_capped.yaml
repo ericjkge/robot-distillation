@@ -1,0 +1,5 @@
+# actor_rollout_ref.rollout.agent.agent_loop_config_path of an evaluation with THINK_CAP set (scripts/eval.sh, not a
+# speed run): PEAR's agent loop (pear/agent_loop/config.yaml) under its own name, each turn's reasoning capped
+# (src/opd/think_cap.py)
+- name: pear_agent
+  _target_: opd.think_cap.CappedPearAgentLoop
