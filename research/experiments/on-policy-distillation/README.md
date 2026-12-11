@@ -218,3 +218,10 @@ The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 /
 **10:24 Dec 11: shard 0's replacement runs** (62497921, started 10:02, compute-g-17-162, A40; relay took shard 0, claim set; code 4638640, the step-100 path, 8 episodes in flight). Shard 1's replacement estimated 13:31 today; shards 2–4 Dec 14. Step-100 Pro 226/480; FairShare 0.237; nothing on Modal.
 10:55 Dec 11: **shards 0, 1, 2 running** on their replacements (62497921, -926, -931; compute-g-17-162); shard 3's estimated 18:53 today, shard 4's Dec 13 22:40. Step-100 Pro 227/480 (41/44/39/46/42/15/0/0); FairShare 0.238; nothing on Modal.
 11:26 Dec 11: step-100 Pro 229/480 (41/45/40/46/42/15/0/0); shards 0–2 running; shards 3, 4 pending; FairShare 0.225; nothing on Modal.
+
+**Item 20 (11:56 Dec 11): SFT-OPD (step-100) Pro shards 0–4 on Modal**, approved by the human in this session.
+- **O2 cancelled:** its step-100 Pro jobs 62497921, -926 and -931 (running on shards 0–2) and -936, -938 (pending). The loop was already stopped.
+- **Launcher:** `modal/pro.py` now takes `--name opd-9b-sft-step100`: the Hub `eddykang06/qwen3.5-9b-pear-libero-opd` at 1c4f73cd69d7 (branch step-100), with `cannon-handoff/*` excluded (251 GB). Five H100 containers, one per shard; the image is unchanged and cached.
+- **Records:** O2's shard 0–4 records are uploaded first, so only the 86 missing run (19/15/20/14/18).
+- **App and spend:** app `ap-g9sGypqoJMKAso9SnbsJoz` in environment `test`. Spend guard: hard stop $80, counted from 11:00 today. Spend is reported every 2 h.
+- **Shards 5–7:** done by the teammate and merged separately; O2's shard-5 records are dropped.
