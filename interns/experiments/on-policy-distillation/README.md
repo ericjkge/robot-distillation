@@ -1,6 +1,6 @@
 ---
 status: running
-result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, PEAR protocol, xhigh) vs SFT 9B 53.5% (214/400): paired 54 vs 33 episodes, McNemar p 0.031
+result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, PEAR protocol, xhigh) vs SFT 9B 53.5% (214/400), paired McNemar p 0.031; LIBERO-Pro 48.54% (233/480) vs 44.79% (215/480), p 0.101
 ---
 
 # on-policy-distillation
@@ -13,10 +13,15 @@ result: OPD from SFT (Cannon, update 100) 58.75% (235/400, LIBERO every-fifth, P
 | --- | --- | --- | --- |
 | Base Qwen3.5-9B | 2,000 | 0.1% | 0.0 / 0.0 / 0.4 / 0.0 |
 | SFT 9B (`eddykang06/qwen3.5-9b-pear-libero-sft`) | 400 | 53.5% ± 2.5 | 72 / 76 / 41 / 25 |
-| Teacher xhigh / low, same 400 | running | — | paper (2,000): 74.4% / 21.9% |
+| Teacher xhigh / low, same 400 (PEAR's per-episode records, low = run 1) | 400 | 73.00% / 20.25% | 86 / 96 / 59 / 51; 28 / 32 / 16 / 5 |
 | OPD 9B, Cannon step 30 (from SFT) | stopped (the human) | — | |
 | OPD 9B from SFT, Cannon step 100 (`…-opd` step-100 at 1c4f73cd) | 400 | 58.75% ± 2.46 | 79 / 87 / 46 / 23 |
 | Jennie's raced SFT 9B (`first2-r2` at ded568c4) | 400 | 57.25% ± 2.47 | 70 / 82 / 44 / 33 |
+| **LIBERO-Pro** (`libero_pro_every20.json`, code 4638640) | | | |
+| Teacher xhigh (PEAR's records) | 480 | 61.67% | 75.00 / 85.83 / 46.67 / 39.17 |
+| SFT 9B | 480 | 44.79% ± 2.27 | 59.17 / 65.00 / 40.00 / 15.00 |
+| OPD 9B from SFT, Cannon step 100 | 480 | 48.54% ± 2.28 | 68.33 / 77.50 / 35.00 / 13.33 |
+| first2-r2 SFT 9B | 18/480 | — | the teammate's (item 18) |
 
 **Jobs.** Teacher on the 400, code afc54e3, `eval/accuracy-teacher.sbatch` (gpu_requeue header, `--partition` per job, gpu:2 vram:48G, 36 h or 12 h for low, 11 CPUs, 128G; TP 2, 4 at once): xhigh 61706505–07 running (356/400 at 19:03 Dec 5: shard 6 at 48/50 (61872646 reached 12 h; its last 2 are retaken by the next xhigh job), shard 7 at 8/50 (61872645); shards 0–5 done, 6 at 37/50 on 4 long hard-task episodes, 7 not started (61872645 estimated 14:15); 61872646 running since 07:01; the relay moved 61706507 from the finished shard 4 to shard 0), 61710239 queued; low: see below. `eval/relay.sh` hands a finished job the next shard, cancelling a queued claimant. xhigh's pace is set by the tasks the teacher rarely solves (goal 0, 3, 5, 9; libero_10 3, 5, 8, 9 in our collection): their episodes take 7–17 min a turn and run toward the 256k budget, 4–6 h each, about 10 per shard; so a shard takes ~15–25 h and xhigh ends ~Dec 5–6, not Dec 5. OPD smoke of main fd115fb on O2 (`smoke/opd-main.sbatch`, gpu_requeue: trainer gpu:4 400G, teacher and rollout gpu:2 160G, 6 h; 2 updates of 8): 61720654, 61720650, 61720651 queued.
 
