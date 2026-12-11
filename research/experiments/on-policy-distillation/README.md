@@ -186,3 +186,4 @@ Lead (16:25): SFT 9B Pro runs to completion on Modal (the human: a little over $
 18:27 Dec 10: Modal SFT 9B Pro 128/169 new (shards 4, 5 done; 6 at 33/51, 7 at 37/60); spend billed $77.42 to 18:00, estimate $81.69 (~$13 an hour now). O2 step-100 Pro 169/480 on 6 running jobs; FairShare 0.077.
 18:59 Dec 10: Modal SFT 9B Pro 139/169 new (shards 4, 5 done; 6 at 37/51, 7 at 44/60); spend estimate $88.09 (billed $77.42 to 18:00). O2 step-100 Pro 172/480 on 6 running jobs; FairShare 0.072.
 19:31 Dec 10: Modal SFT 9B Pro 154/169 new (shards 4, 5 done; 6 at 45/51, 7 at 51/60); spend billed $90.83 to 19:00, estimate $97.44: past $100 soon (the human: fine if it finishes). O2 step-100 Pro 175/480 on 6 running jobs; FairShare 0.066.
+20:03 Dec 10: Modal SFT 9B Pro 165/169 new: **shards 4, 5, 6 done**; shard 7 at 56/60 on the last container; spend billed $103.72 to 20:00. O2 step-100 Pro 182/480 on 6 running jobs; FairShare 0.062.
