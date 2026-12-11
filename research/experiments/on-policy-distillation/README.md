@@ -189,3 +189,4 @@ Lead (16:25): SFT 9B Pro runs to completion on Modal (the human: a little over $
 20:03 Dec 10: Modal SFT 9B Pro 165/169 new: **shards 4, 5, 6 done**; shard 7 at 56/60 on the last container; spend billed $103.72 to 20:00. O2 step-100 Pro 182/480 on 6 running jobs; FairShare 0.062.
 
 **SFT 9B LIBERO-Pro done (20:15 Dec 10): 44.79% ± 2.27 (missing 0, `opd.report summary` at 4638640).** Spatial 59.17, object 65.00, goal 40.00, libero_10 15.00; by perturbation: language 53.33, object 45.83, swap 40.00, task 40.00. Modal ran shards 4–7's 169 missing episodes (14:45–20:11, 4 H100s); its attempts were copied into O2's `runs/perturbation-4638640/libero_pro/sft-9b` shards (all 8 at 60). Modal spend $103.72 billed to 20:00 (~$105 in all; $100 soft cap, the human: a little over is fine). The app has ended; nothing runs on Modal.
+The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 / 44.79%, read back).
