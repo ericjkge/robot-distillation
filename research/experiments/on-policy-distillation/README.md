@@ -217,3 +217,4 @@ The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 /
 09:52 Dec 11: no change (nothing runs; step-100 Pro 226/480); replacements estimated today 11:52 and 12:05, the rest Dec 12 00:10–12:10; FairShare 0.229; nothing on Modal.
 **10:24 Dec 11: shard 0's replacement runs** (62497921, started 10:02, compute-g-17-162, A40; relay took shard 0, claim set; code 4638640, the step-100 path, 8 episodes in flight). Shard 1's replacement estimated 13:31 today; shards 2–4 Dec 14. Step-100 Pro 226/480; FairShare 0.237; nothing on Modal.
 10:55 Dec 11: **shards 0, 1, 2 running** on their replacements (62497921, -926, -931; compute-g-17-162); shard 3's estimated 18:53 today, shard 4's Dec 13 22:40. Step-100 Pro 227/480 (41/44/39/46/42/15/0/0); FairShare 0.238; nothing on Modal.
+11:26 Dec 11: step-100 Pro 229/480 (41/45/40/46/42/15/0/0); shards 0–2 running; shards 3, 4 pending; FairShare 0.225; nothing on Modal.
