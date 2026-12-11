@@ -208,3 +208,4 @@ The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 /
 05:10 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements estimated Dec 21–26); FairShare 0.123; nothing on Modal.
 05:41 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements estimated Dec 21–25); FairShare 0.135; nothing on Modal.
 06:13 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements pending, no estimate shown); FairShare 0.146; nothing on Modal.
+06:44 Dec 11: no change (nothing runs; step-100 Pro 226/480; replacements estimated Dec 18–20); FairShare 0.156; nothing on Modal.
