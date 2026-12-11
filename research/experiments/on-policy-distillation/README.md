@@ -192,3 +192,4 @@ Lead (16:25): SFT 9B Pro runs to completion on Modal (the human: a little over $
 The group doc's LIBERO-PRO 9B-SFT row is filled (59.17 / 65.00 / 40.00 / 15.00 / 44.79%, read back).
 21:18 Dec 10: O2 step-100 Pro 195/480 (shards 0–7: 37/36/34/39/37/12/0/0) on 6 running jobs; the shard 0–4 replacements begin 22:06–22:38; FairShare 0.053; nothing on Modal.
 21:50 Dec 10: O2 step-100 Pro 207/480 (shards 0–7: 37/40/38/39/40/13/0/0) on 6 running jobs; replacements still waiting for their begin times (22:06–22:38); FairShare 0.050.
+22:21 Dec 10: O2 step-100 Pro 211/480 (37/40/39/40/40/15/0/0). **The shard 0 replacement (62497921) became eligible at 22:06 and Slurm now estimates it for Dec 25** (priority from FairShare 0.047); the others become eligible at 22:32–22:38. The running shard 0–4 jobs end 23:36–00:08, so shards 0–4 may sit idle for days on O2 (for the lead).
