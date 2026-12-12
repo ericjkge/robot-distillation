@@ -252,3 +252,13 @@
       OPD's training pool (states 0-39), so the LIBERO gain is mostly
       in-distribution; LIBERO-Pro's +3.75 is not significant. Say both
       in the result line.
+22. **Thinking-cap demo episodes on Modal, now** (the human, Dec 11 ~21:00,
+    for the project page's episode viewer). Modal environment `test`, app
+    name `test`. SFT-OPD step-100 (1c4f73cd) with `THINK_CAP=16384`
+    (main's scripts/eval.sh), code: current main, `GPU=generic`, 1 H100,
+    LIBERO, these 4 episodes where uncapped OPD ended at the budget:
+    libero_object task 1 trial 30; libero_object task 2 trial 20;
+    libero_spatial task 9 trial 10; libero_goal task 0 trial 0.
+    Record to O2 runs/demo-thinkcap/opd-9b-sft-step100-think16k (val_dumps
+    with full input/output and actions, as the LIBERO eval). Hard stop $25.
+    Not a result: demo only.
