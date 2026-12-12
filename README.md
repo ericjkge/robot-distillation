@@ -115,6 +115,9 @@ TEACHER="$M/Qwen3.8-27B-PEAR-LIBERO_only"
 # 1. Collect teacher episodes at xhigh effort.
 MODEL="$TEACHER" RUN="$R/teacher" SESSIONS_PER_REPLICA=8 \
   bash scripts/run.sh scripts/collect.sh
+#    Concise episodes: each turn samples twice and keeps the first sample to finish with a usable action (opd.first_k).
+FIRST_K=2 MODEL="$TEACHER" RUN="$R/teacher-first2" SESSIONS_PER_REPLICA=8 \
+  bash scripts/run.sh scripts/collect.sh
 
 # 2. Fine-tune on up to 25 successful teacher episodes per task.
 PYTHONPATH="$PWD/src" "$WORK_DIR/envs/verl/bin/python" -m opd.select_episodes \
