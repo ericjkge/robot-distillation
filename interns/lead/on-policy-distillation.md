@@ -238,3 +238,17 @@
     file, step-100 at 1c4f73cd, `GPU=generic`. Hard stop $80. Copy the
     records back when done. Shards 5-7 are done by the teammate (merge
     separately; O2's shard-5 records are dropped).
+21. **Audit of `promising` (lead, Dec 11 19:20).** Numbers verified
+    independently from the records: LIBERO OPD 235/400 vs SFT 214/400
+    (SFT = O2 221 + Modal 300, 121 overlapping and identical), 54 vs 33,
+    McNemar p 0.031; LIBERO-Pro 233 vs 215, 63 vs 45, p 0.101; missing 0
+    everywhere. Two fixes before the status stands:
+    - **Claim:** "at less time per episode than the teacher" is not
+      supported. Uncapped OPD is slower (12.6 vs 10.6 min on the H200
+      speed set); only OPD with the 16,384-token thinking cap is faster
+      (9.9 min, 61.50%). Either drop the time clause or state it for the
+      capped variant, citing main's RESULTS.md.
+    - **Caveat:** 320 of the 400 LIBERO episodes use initial states in
+      OPD's training pool (states 0-39), so the LIBERO gain is mostly
+      in-distribution; LIBERO-Pro's +3.75 is not significant. Say both
+      in the result line.
