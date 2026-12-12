@@ -20,4 +20,6 @@ Paired with SFT on the same episodes: LIBERO OPD-only 54 vs SFT-only 33 (p 0.031
 
 **Next.** Audited by the lead (item 21: every number reproduced from the records); speed evals are the teammate's (`GPU=generic`; main eed095b's fixes; `modal/speed.py` ready).
 
+**Running (item 22, demo, not a result).** Thinking-cap demo for the project page: SFT-OPD step-100 with `THINK_CAP=16384`, main 600fb05, `GPU=generic`, 1 H100, 4 LIBERO episodes where uncapped OPD hit the budget; `modal/demo.py`, env and app `test` (ap-4kicTPCerg3OpVQQGblkw6, launched 21:13 Dec 11, image build first); hard stop $25. Records, train.log and sim/ go to O2 `runs/demo-thinkcap/opd-9b-sft-step100-think16k`.
+
 **Dead ends.** `GPU=h100` for the 9B: PEAR's Hopper kernels are TP4-only (item 11). OPD from first2-r2 on O2's A100s: dropped (item 10). 4 h Pro jobs: a Pro batch of 8 records only when it ends (40 min–12 h), so they lost their work (items 15, 17).
