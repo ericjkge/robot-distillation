@@ -262,3 +262,14 @@
     Record to O2 runs/demo-thinkcap/opd-9b-sft-step100-think16k (val_dumps
     with full input/output and actions, as the LIBERO eval). Hard stop $25.
     Not a result: demo only.
+23. **More thinking-cap demo episodes, now** (the human, Dec 11 ~23:00:
+    "I need an episode where the cap fires and the episode succeeds").
+    Same setup as item 22 (Modal env and app `test`, SFT-OPD step-100,
+    THINK_CAP=16384, current main, GPU=generic, 1 H100, 8 at once), on 16
+    more episodes where uncapped OPD ended at the budget, one per task:
+    libero_goal t0 s5, t2 s0, t3 s0, t4 s20, t5 s0, t6 s5, t8 s0, t9 s5;
+    libero_object t0 s20, t1 s15, t3 s20, t4 s25, t7 s25;
+    libero_spatial t0 s0, t4 s10, t6 s35.
+    Same run dir (runs/demo-thinkcap/opd-9b-sft-step100-think16k), full
+    copy with sim/. Hard stop $30. Report as soon as any episode both
+    succeeds and has a capped round (the cap sentence in its output).
