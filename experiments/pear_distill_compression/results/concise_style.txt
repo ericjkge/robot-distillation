@@ -1,0 +1,9 @@
+full     round0 n=  20 median tok   3244  hedges/1k words  15.2  numbers/1k words   93.7
+full     later  n= 291 median tok    429  hedges/1k words  12.0  numbers/1k words  175.3
+first4   round0 n=  17 median tok   1879  hedges/1k words  11.8  numbers/1k words  104.9
+first4   later  n= 227 median tok    264  hedges/1k words   7.5  numbers/1k words  158.6
+cap1200  round0 n=  20 median tok   1258  hedges/1k words  12.8  numbers/1k words   78.4
+cap1200  later  n= 361 median tok   1257  hedges/1k words  18.0  numbers/1k words  152.5
+medium   round0 n=  20 median tok   1035  hedges/1k words   9.1  numbers/1k words   67.7
+medium   later  n= 428 median tok    461  hedges/1k words   8.9  numbers/1k words   44.8
+full: hedges/1k words by length quartile: [2.0, 9.5, 18.7, 18.6]

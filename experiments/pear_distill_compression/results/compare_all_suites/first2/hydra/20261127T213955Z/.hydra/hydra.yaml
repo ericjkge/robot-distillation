@@ -1,0 +1,227 @@
+hydra:
+  run:
+    dir: /workspace/w/runs/first2/hydra/20261127T213955Z
+  sweep:
+    dir: multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra.job.num}
+  launcher:
+    _target_: hydra._internal.core_plugins.basic_launcher.BasicLauncher
+  sweeper:
+    _target_: hydra._internal.core_plugins.basic_sweeper.BasicSweeper
+    max_batch_size: null
+    params: null
+  help:
+    app_name: ${hydra.job.name}
+    header: '${hydra.help.app_name} is powered by Hydra.
+
+      '
+    footer: 'Powered by Hydra (https://hydra.cc)
+
+      Use --hydra-help to view Hydra specific help
+
+      '
+    template: '${hydra.help.header}
+
+      == Configuration groups ==
+
+      Compose your configuration from those groups (group=option)
+
+
+      $APP_CONFIG_GROUPS
+
+
+      == Config ==
+
+      Override anything in the config (foo.bar=value)
+
+
+      $CONFIG
+
+
+      ${hydra.help.footer}
+
+      '
+  hydra_help:
+    template: 'Hydra (${hydra.runtime.version})
+
+      See https://hydra.cc for more info.
+
+
+      == Flags ==
+
+      $FLAGS_HELP
+
+
+      == Configuration groups ==
+
+      Compose your configuration from those groups (For example, append hydra/job_logging=disabled
+      to command line)
+
+
+      $HYDRA_CONFIG_GROUPS
+
+
+      Use ''--cfg hydra'' to Show the Hydra config.
+
+      '
+    hydra_help: ???
+  hydra_logging:
+    version: 1
+    formatters:
+      simple:
+        format: '[%(asctime)s][HYDRA] %(message)s'
+    handlers:
+      console:
+        class: logging.StreamHandler
+        formatter: simple
+        stream: ext://sys.stdout
+    root:
+      level: INFO
+      handlers:
+      - console
+    loggers:
+      logging_example:
+        level: DEBUG
+    disable_existing_loggers: false
+  job_logging:
+    version: 1
+    formatters:
+      simple:
+        format: '[%(asctime)s][%(name)s][%(levelname)s] - %(message)s'
+    handlers:
+      console:
+        class: logging.StreamHandler
+        formatter: simple
+        stream: ext://sys.stdout
+      file:
+        class: logging.FileHandler
+        formatter: simple
+        filename: ${hydra.runtime.output_dir}/${hydra.job.name}.log
+    root:
+      level: INFO
+      handlers:
+      - console
+      - file
+    disable_existing_loggers: false
+  env: {}
+  mode: RUN
+  searchpath:
+  - pkg://verl.trainer.config
+  - pkg://pear.models
+  callbacks: {}
+  output_subdir: .hydra
+  overrides:
+    hydra:
+    - hydra.run.dir=/workspace/w/runs/first2/hydra/20261127T213955Z
+    - hydra.mode=RUN
+    task:
+    - +step=collect
+    - run_dir=/workspace/w/runs/first2
+    - data.train_files=[/workspace/compare_eps.json]
+    - data.val_files=[/workspace/compare_eps.json]
+    - data.max_prompt_length=4096
+    - data.max_response_length=160000
+    - +qwen3_5=config
+    - actor_rollout_ref.model.path=/workspace/w/models/Qwen3.8-27B-PEAR-LIBERO_only
+    - actor_rollout_ref.model.trust_remote_code=True
+    - +data.apply_chat_template_kwargs.enable_thinking=true
+    - actor_rollout_ref.rollout.tensor_model_parallel_size=1
+    - actor_rollout_ref.rollout.standalone_gpu_memory_utilization=0.85
+    - actor_rollout_ref.rollout.nnodes=1
+    - actor_rollout_ref.rollout.n_gpus_per_node=2
+    - actor_rollout_ref.rollout.max_model_len=164096
+    - +actor_rollout_ref.rollout.limit_images=641
+    - actor_rollout_ref.rollout.multi_turn.tool_config_path=/workspace/rd/third_party/pear/pear/envs/libero/configs/tool_config.yaml
+    - data.custom_cls.path=/workspace/rd/third_party/pear/pear/agent_loop/dataset.py
+    - trainer.validation_data_dir=/workspace/w/runs/first2/val_dumps
+    - trainer.experiment_name=first2
+    - trainer.logger=["console","file","tensorboard"]
+    - run_sizes.sessions_per_replica=8
+    - +ray_kwargs.ray_init.runtime_env.env_vars.VERL_USE_EXTERNAL_MODULES='pear.rollout.server,pear.models.qwen3_5.tool_parser'
+    - +ray_kwargs.ray_init.runtime_env.env_vars.PYTHONPATH='/workspace/rd/third_party/pear/pear/utils/sitecustomize:/workspace/rd/third_party/pear:/workspace/rd/third_party/pear/3rdparty/verl/src:/workspace/rd/src'
+    - +ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH=/workspace/w/runs/first2/metrics_20261127T213955Z.jsonl
+    - +ray_kwargs.ray_init.runtime_env.env_vars.LIBERO_CONFIG_PATH=/workspace/w/envs/libero/etc/libero
+    - +ray_kwargs.ray_init.runtime_env.env_vars.LIBERO_PYTHON=/workspace/w/envs/libero/bin/python
+    - +ray_kwargs.ray_init.runtime_env.env_vars.LIBERO_MESA_DIR=/workspace/w/envs/mesa
+    - trainer.eval_step=0
+    - +data.apply_chat_template_kwargs.reasoning_effort=xhigh
+    - actor_rollout_ref.rollout.agent.agent_loop_config_path=/workspace/rd/configs/agent_loop/first_k.yaml
+    - +ray_kwargs.ray_init.runtime_env.env_vars.OPD_FIRST_K='2'
+    - actor_rollout_ref.actor.fsdp_config.use_gpu_backend=false
+    - actor_rollout_ref.rollout.kernels=null
+    - +actor_rollout_ref.model.override_config.attn_implementation=flash_attention_2
+    - '+actor_rollout_ref.rollout.custom.lmcache={enable: false}'
+    - actor_rollout_ref.actor.fsdp_config.ulysses_sequence_parallel_size=2
+    - actor_rollout_ref.actor.fsdp_config.fsdp_size=-1
+    - actor_rollout_ref.actor.ppo_max_token_len_per_gpu=82048
+    - actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu=82048
+    - transfer_queue.backend.SimpleStorage.num_data_storage_units=6
+  job:
+    name: collect
+    chdir: null
+    override_dirname: '+actor_rollout_ref.model.override_config.attn_implementation=flash_attention_2,+actor_rollout_ref.rollout.custom.lmcache={enable:
+      false},+actor_rollout_ref.rollout.limit_images=641,+data.apply_chat_template_kwargs.enable_thinking=true,+data.apply_chat_template_kwargs.reasoning_effort=xhigh,+qwen3_5=config,+ray_kwargs.ray_init.runtime_env.env_vars.LIBERO_CONFIG_PATH=/workspace/w/envs/libero/etc/libero,+ray_kwargs.ray_init.runtime_env.env_vars.LIBERO_MESA_DIR=/workspace/w/envs/mesa,+ray_kwargs.ray_init.runtime_env.env_vars.LIBERO_PYTHON=/workspace/w/envs/libero/bin/python,+ray_kwargs.ray_init.runtime_env.env_vars.OPD_FIRST_K=''2'',+ray_kwargs.ray_init.runtime_env.env_vars.PYTHONPATH=''/workspace/rd/third_party/pear/pear/utils/sitecustomize:/workspace/rd/third_party/pear:/workspace/rd/third_party/pear/3rdparty/verl/src:/workspace/rd/src'',+ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH=/workspace/w/runs/first2/metrics_20261127T213955Z.jsonl,+ray_kwargs.ray_init.runtime_env.env_vars.VERL_USE_EXTERNAL_MODULES=''pear.rollout.server,pear.models.qwen3_5.tool_parser'',+step=collect,actor_rollout_ref.actor.fsdp_config.fsdp_size=-1,actor_rollout_ref.actor.fsdp_config.ulysses_sequence_parallel_size=2,actor_rollout_ref.actor.fsdp_config.use_gpu_backend=false,actor_rollout_ref.actor.ppo_max_token_len_per_gpu=82048,actor_rollout_ref.model.path=/workspace/w/models/Qwen3.8-27B-PEAR-LIBERO_only,actor_rollout_ref.model.trust_remote_code=True,actor_rollout_ref.rollout.agent.agent_loop_config_path=/workspace/rd/configs/agent_loop/first_k.yaml,actor_rollout_ref.rollout.kernels=null,actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu=82048,actor_rollout_ref.rollout.max_model_len=164096,actor_rollout_ref.rollout.multi_turn.tool_config_path=/workspace/rd/third_party/pear/pear/envs/libero/configs/tool_config.yaml,actor_rollout_ref.rollout.n_gpus_per_node=2,actor_rollout_ref.rollout.nnodes=1,actor_rollout_ref.rollout.standalone_gpu_memory_utilization=0.85,actor_rollout_ref.rollout.tensor_model_parallel_size=1,data.custom_cls.path=/workspace/rd/third_party/pear/pear/agent_loop/dataset.py,data.max_prompt_length=4096,data.max_response_length=160000,data.train_files=[/workspace/compare_eps.json],data.val_files=[/workspace/compare_eps.json],run_dir=/workspace/w/runs/first2,run_sizes.sessions_per_replica=8,trainer.eval_step=0,trainer.experiment_name=first2,trainer.logger=["console","file","tensorboard"],trainer.validation_data_dir=/workspace/w/runs/first2/val_dumps,transfer_queue.backend.SimpleStorage.num_data_storage_units=6'
+    id: ???
+    num: ???
+    config_name: embodied
+    env_set: {}
+    env_copy: []
+    config:
+      override_dirname:
+        kv_sep: '='
+        item_sep: ','
+        exclude_keys: []
+  runtime:
+    version: 1.3.7
+    version_base: '1.3'
+    cwd: /workspace/rd
+    config_sources:
+    - path: hydra.conf
+      schema: pkg
+      provider: hydra
+    - path: /workspace/rd/third_party/pear/pear/configs
+      schema: file
+      provider: main
+    - path: /workspace/rd/configs
+      schema: file
+      provider: command-line
+    - path: verl.trainer.config
+      schema: pkg
+      provider: hydra.searchpath in main
+    - path: pear.models
+      schema: pkg
+      provider: hydra.searchpath in main
+    - path: ''
+      schema: structured
+      provider: schema
+    output_dir: /workspace/w/runs/first2/hydra/20261127T213955Z
+    choices:
+      qwen3_5: config
+      step: collect
+      transfer_queue: transfer_queue
+      distillation: distillation
+      algorithm@algorithm.rollout_correction: rollout_correction
+      reward: reward
+      model@critic.model: hf_model
+      model@actor_rollout_ref.model: hf_model
+      rollout@actor_rollout_ref.rollout: rollout
+      data: legacy_data
+      model_engine: dp
+      critic: dp_critic
+      critic/../engine@critic.fsdp: fsdp
+      critic/../optim@critic.optim: fsdp
+      ref@actor_rollout_ref.ref: dp_ref
+      ref/../engine@actor_rollout_ref.ref.fsdp_config: fsdp
+      actor@actor_rollout_ref.actor: dp_actor
+      actor/../engine@actor_rollout_ref.actor.fsdp_config: fsdp
+      actor/../optim@actor_rollout_ref.actor.optim: fsdp
+      hydra/env: default
+      hydra/callbacks: null
+      hydra/job_logging: default
+      hydra/hydra_logging: default
+      hydra/hydra_help: default
+      hydra/help: default
+      hydra/sweeper: basic
+      hydra/launcher: basic
+      hydra/output: default
+  verbose: false

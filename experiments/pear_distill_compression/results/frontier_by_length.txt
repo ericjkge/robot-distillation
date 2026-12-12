@@ -1,0 +1,8 @@
+short (xhigh median < p70): n=38 rounds; xhigh median tokens 332, medium 334, low 294
+   medium - xhigh action error: +0.14 [-0.47, +0.65]
+   low - xhigh action error: +1.25 [+0.03, +2.55]
+   xhigh own spread (LOO) 1.88
+long (top 30% by xhigh length): n=17 rounds; xhigh median tokens 2965, medium 1216, low 872
+   medium - xhigh action error: +1.12 [-1.11, +3.43]
+   low - xhigh action error: +1.61 [-0.09, +3.38]
+   xhigh own spread (LOO) 5.57
