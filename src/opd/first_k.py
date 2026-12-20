@@ -2,8 +2,8 @@
 and keeps the first to finish with a usable action; the others are aborted on their server.
 
 The kept turn is an ordinary sample of the teacher's, so a collected episode has the same format as one collected
-with k = 1, and its thinking is shorter: in closed loop (research/pear_distill_compression/DIRECTION.md, E6) first-of-2
-kept the teacher's success (26/30 vs 27/30 paired episodes) at 0.59x the executed thinking tokens.
+with k = 1, and its thinking is shorter: on 80 paired LIBERO episodes, first-of-2 kept the teacher's success (59/80 vs
+60/80) at 0.60x the reasoning tokens per round.
 
 `race` is the selection rule. `FirstOfKClient` wraps verl's LLMServerClient for one agent loop: its k requests share
 the turn's sticky request id, so they land on one server, which also holds their common prompt's prefix cache. The
