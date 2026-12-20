@@ -11,8 +11,7 @@ rate and takes less time per episode than the teacher.
 
 - **Teacher:** [Qwen3.8-27B-PEAR-LIBERO_only](https://huggingface.co/mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only).
 - **Student:** [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B).
-- **Released:** [teacher rollouts](https://huggingface.co/datasets/eddykang06/qwen3.8-27b-pear-libero-rollouts) and
-  their [compressed version](https://huggingface.co/datasets/eddykang06/qwen3.8-27b-pear-libero-rollouts-compressed),
+- **Released:** [teacher rollouts](https://huggingface.co/datasets/eddykang06/qwen3.8-27b-pear-libero-rollouts),
   the [SFT](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-sft/tree/82a14d6a),
   [compressed SFT](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-sft-compressed/tree/11325e2a), and
   [OPD](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-opd/tree/step-100) checkpoints, and per-episode
