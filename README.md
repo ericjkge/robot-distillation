@@ -1,15 +1,70 @@
 # On-Policy Distillation for Robot-Use Agents
 
-[Project page](https://eddykang.com/robot-distillation/) · [Full results](RESULTS.md) ·
+[Project page](https://eddykang.com/robot-distillation/) ·
 [Released 9B OPD checkpoint](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-opd/tree/step-100)
 
-Starting from a supervised fine-tuning (SFT) checkpoint, on-policy distillation (OPD) raises the 9B student's
-success rate on both matched evaluations.
+We distill [PEAR](https://arxiv.org/abs/2611.18562)'s 27B robot-use agent into a 9B student with supervised
+fine-tuning (SFT) and on-policy distillation (OPD). With a 16,384-token cap on reasoning per turn, the student keeps
+84% of the teacher's success rate on LIBERO and takes less time per episode than the teacher.
 
-| Benchmark | Episodes | 9B SFT | 9B SFT + OPD |
+## Results
+
+Success rate on [400 LIBERO episodes](configs/episodes/libero_every5.json) and mean time per episode on a separate
+[80-episode timing set](configs/episodes/libero_speed80.json) (H200 GPUs, one episode at a time per inference
+replica, prefix caching on, no speculative decoding; [timing settings](scripts/cannon/settings/speed-h200.env)).
+
+| Model | Success (%) | Time, successful episodes (min) | Time, all episodes (min) |
 | --- | ---: | ---: | ---: |
-| LIBERO | 400 | 53.50% | 58.75% |
-| LIBERO-Pro | 480 | 44.79% | 48.54% |
+| Teacher 27B, xhigh effort | 73.00 | 3.2 | 10.6 |
+| Teacher 27B, low effort | 20.25 | 1.9 | 6.6 |
+| 9B SFT | 53.50 | 2.5 | 10.9 |
+| 9B compressed SFT | 57.25 | 2.1 | 12.2 |
+| 9B SFT + OPD | 58.75 | 2.2 | 12.6 |
+| 9B SFT + OPD + thinking cap | **61.50** | 2.1 | **9.9** |
+
+Generalization on [480 LIBERO-Pro episodes](configs/episodes/libero_pro_every20.json), four perturbations:
+
+| Model | Language | Object | Swap | Task | Overall (%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Teacher 27B, xhigh effort | | | | | 61.67 |
+| 9B SFT | 53.33 | 45.83 | 40.00 | 40.00 | 44.79 |
+| 9B SFT + OPD | 60.83 | 48.33 | 44.17 | 40.83 | 48.54 |
+
+<details>
+<summary>By suite, models, and notes</summary>
+
+LIBERO success (%) by suite:
+
+| Model | Spatial | Object | Goal | LIBERO-10 |
+| --- | ---: | ---: | ---: | ---: |
+| Teacher 27B, xhigh effort | 86 | 96 | 59 | 51 |
+| Teacher 27B, low effort | 28 | 32 | 16 | 5 |
+| 9B SFT | 72 | 76 | 41 | 25 |
+| 9B compressed SFT | 70 | 82 | 44 | 33 |
+| 9B SFT + OPD | 79 | 87 | 46 | 23 |
+| 9B SFT + OPD + thinking cap | 81 | 89 | 50 | 26 |
+
+LIBERO-Pro success (%) by suite:
+
+| Model | Spatial | Object | Goal | LIBERO-10 |
+| --- | ---: | ---: | ---: | ---: |
+| Teacher 27B, xhigh effort | 75.00 | 85.83 | 46.67 | 39.17 |
+| 9B SFT | 59.17 | 65.00 | 40.00 | 15.00 |
+| 9B SFT + OPD | 68.33 | 77.50 | 35.00 | 13.33 |
+
+Models:
+
+- **Teacher:** `mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only`. Its success rates are the PEAR authors' per-episode
+  results on these exact episodes ([mit-han-lab/pear#27](https://github.com/mit-han-lab/pear/issues/27); low effort
+  is their run 1).
+- **9B SFT:** `eddykang06/qwen3.5-9b-pear-libero-sft` @ `82a14d6a`.
+- **9B SFT + OPD:** `eddykang06/qwen3.5-9b-pear-libero-opd` @ `1c4f73cd` (`step-100`).
+- **9B compressed SFT:** `jenniepan/qwen3.5-9b-pear-libero-sft-first2-r2` @ `ded568c4`.
+
+Of the 400 LIBERO episodes, 320 use initial states in the OPD training pool, as PEAR itself trains and evaluates on
+the same episodes.
+
+</details>
 
 ## Quickstart
 
@@ -59,10 +114,10 @@ gives the student supervision on states it reaches during its own rollouts.
 
 - **Teacher:** [Qwen3.8-27B-PEAR-LIBERO_only](https://huggingface.co/mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only).
 - **Reported evaluations:** [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) students on LIBERO and
-  LIBERO-Pro. The full standard LIBERO benchmark has 2,000 episodes across 4 suites, 40 tasks and 50 initial
+  LIBERO-Pro. The full standard LIBERO benchmark has 2,000 episodes across 4 suites, 40 tasks, and 50 initial
   states per task.
 - **Additional configurations:** the code also supports [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B)
-  students and LIBERO-Plus evaluation. The [results](RESULTS.md) cover the 9B comparisons.
+  students and LIBERO-Plus evaluation.
 - **Released data and models:** the teacher's xhigh [LIBERO rollouts](https://huggingface.co/datasets/eddykang06/qwen3.8-27b-pear-libero-rollouts)
   and the [robot-distillation model collection](https://huggingface.co/collections/eddykang06/robot-distillation-6b072adc11798b1c0c17c36c).
 
@@ -70,13 +125,13 @@ gives the student supervision on states it reaches during its own rollouts.
 
 | Step | | Script |
 | --- | --- | --- |
-| 1. Teacher data | Run the teacher on LIBERO's four suites. Keep each successful episode's full multi-round context: images, reasoning and actions. | `scripts/collect.sh` |
+| 1. Teacher data | Run the teacher on LIBERO's four suites. Keep each successful episode's full multi-round context: images, reasoning, and actions. | `scripts/collect.sh` |
 | 2. SFT | Fine-tune each student on the teacher's episodes, up to 25 per task (`src/opd/select_episodes.py`), with the loss on every generated token, in the same context format as at inference. | `scripts/sft.sh` |
 | 3. On-policy distillation | Starting from the SFT checkpoint, at each step the student runs 32 LIBERO episodes, the teacher scores every student token, and the student takes one policy-gradient step on the per-token reverse KL. There is no task reward. | `scripts/distill.sh` |
-| 4. Evaluation | Measure accuracy on LIBERO, generalization on LIBERO-Pro and latency on LIBERO. Each comparison uses a fixed set of episodes shared across models. | `scripts/eval.sh` |
+| 4. Evaluation | Measure accuracy on LIBERO, generalization on LIBERO-Pro, and latency on LIBERO. Each comparison uses a fixed set of episodes shared across models. | `scripts/eval.sh` |
 
 The project is built on [PEAR](https://github.com/mit-han-lab/pear), which provides the LIBERO environments, the
-prompt format, the rollout and the trainer. Distillation uses the on-policy distillation of the
+prompt format, the rollout, and the trainer. Distillation uses the on-policy distillation of the
 [verl](https://github.com/volcengine/verl) version that PEAR pins.
 
 ## Layout
@@ -89,7 +144,7 @@ configs/
   episodes/     the evaluations' fixed episode sets
 patches/verl/   changes to verl applied on top of PEAR's own (scripts/verl.sh; setup applies them)
 scripts/        setup, one script per step, and the Ray launcher (run.sh, ray_node.sh)
-src/opd/        entry points, teacher-episode collection, the SFT dataset and the evaluation report
+src/opd/        entry points, teacher-episode collection, the SFT dataset, the thinking cap, and the evaluation report
 third_party/    PEAR, pinned as a submodule
 ```
 
@@ -146,7 +201,7 @@ comparison.
 | Evaluation | Settings | Episodes | Score |
 | --- | --- | --- | --- |
 | LIBERO accuracy | `BENCH=libero` | [400 of 2,000](configs/episodes/libero_every5.json). Every task at initial states 0, 5, …, 45. | `success_rate` |
-| LIBERO-Pro robustness | `BENCH=libero_pro` | [480 of 10,000](configs/episodes/libero_pro_every20.json). Every task at initial states 0, 20 and 40 under each of four perturbations. | `success_rate` |
+| LIBERO-Pro robustness | `BENCH=libero_pro` | [480 of 10,000](configs/episodes/libero_pro_every20.json). Every task at initial states 0, 20, and 40 under each of four perturbations. | `success_rate` |
 | LIBERO latency | `SPEED=1` | [80 of 2,000](configs/episodes/libero_speed80.json). Every task at initial states 0 and 25. | `opd.report speed` |
 | LIBERO-Plus (additional configuration) | `BENCH=libero_plus` | [503 of 10,030](configs/episodes/libero_plus_every20.json). Seeded samples within each suite and category. | `full_suite_rate` |
 
@@ -155,7 +210,7 @@ directory, and pass its episode file to `opd.report summary`. For a paired compa
 the other model's run directory. Per-episode evaluation records are saved in `$RUN/val_dumps/`.
 
 Set `THINK_CAP=16384` to reproduce the per-turn reasoning cap used for the OPD results. For latency, run one
-episode at a time per replica and use the same GPU, CPU and inference profile across models. The published
+episode at a time per replica and use the same GPU, CPU, and inference profile across models. The published
 measurements used the H200 [timing settings](scripts/cannon/settings/speed-h200.env) and
 [cap settings](scripts/cannon/settings/speed-h200-think16k.env).
 
@@ -174,38 +229,7 @@ export PYTHONPATH="$PWD/src"
 "$PY" -m opd.report plot "$R/plots" "$RUN" "$R/libero-sft-9b"
 ```
 
-## Advanced usage
-
-- **Slurm:** Launch Ray steps with [`scripts/run.sh`](scripts/run.sh). For a multi-node allocation, set `ROLES`
-  to list each node's role in allocation order (`trainer`, `rollout` or `teacher`). See the
-  [Cannon examples](scripts/cannon).
-- **Existing Ray cluster:** Use [`scripts/ray_node.sh`](scripts/ray_node.sh) to start each node. Set `RAY_ADDRESS`
-  and the node counts `ROLLOUT_NNODES`, `TRAINER_NNODES` and `TEACHER_NNODES` before running a step.
-  [`scripts/ray_job.sh`](scripts/ray_job.sh) builds a cluster from separate single-node jobs. Set `NCCL_IB_DISABLE=1`
-  if NCCL fails over RoCE.
-- **Hardware:** `GPU=h100` and `GPU=gb300` use PEAR's tuned recipes. `GPU=generic` uses the repository's generic
-  CUDA profile. Setup compiles flash-attn for the local GPU. To share a build across 8.x GPUs, set `CUDA_ARCH=8.0`.
-  H100s use a separate 9.0 build.
-- **Resources:** On small CPU allocations, lower PEAR's default 32 queue storage units with the Hydra override
-  in the quickstart. Budget two CPUs per rollout GPU, one per LIBERO simulator and one for the queue controller.
-  `SESSIONS_PER_REPLICA` sets how many episodes run concurrently per inference replica.
-- **Evaluation options:** Set `EPISODES` to a custom manifest, use `opd.episodes` with `--shard` to split it into
-  resumable jobs, or set a different effort with `+data.apply_chat_template_kwargs.reasoning_effort=low`.
-  LIBERO-Plus's `full_suite_rate` weights suite and category blocks by their number of episodes.
-- **General capability:** [`scripts/eval_general.sh`](scripts/eval_general.sh) runs PEAR's nine EvalScope
-  benchmarks. Install the EvalScope environment with `bash third_party/pear/scripts/install.sh evalscope`.
-  The script documents how to serve the model and run the evaluation.
-
-## Tests
-
-The tests run on CPU: each step's command and config, the SFT data and the chat template.
-
-```bash
-pip install -r requirements.txt
-pytest                # -m "not network" skips the tests that fetch pinned files from the Hugging Face Hub
-```
-
 ## Acknowledgments
 
 Built on [PEAR](https://github.com/mit-han-lab/pear), [verl](https://github.com/volcengine/verl),
-[vLLM](https://github.com/vllm-project/vllm) and [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO).
+[vLLM](https://github.com/vllm-project/vllm), and [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO).
