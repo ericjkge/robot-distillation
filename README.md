@@ -11,6 +11,12 @@ rate and takes less time per episode than the teacher.
 
 - **Teacher:** [Qwen3.8-27B-PEAR-LIBERO_only](https://huggingface.co/mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only).
 - **Student:** [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B).
+- **Released:** [teacher rollouts](https://huggingface.co/datasets/eddykang06/qwen3.8-27b-pear-libero-rollouts),
+  the [SFT](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-sft/tree/82a14d6a),
+  [compressed SFT](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-sft-compressed/tree/11325e2a), and
+  [OPD](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-opd/tree/step-100) checkpoints, and per-episode
+  [accuracy](https://huggingface.co/datasets/eddykang06/robot-distillation-accuracy) and
+  [speed](https://huggingface.co/datasets/eddykang06/robot-distillation-speed) results.
 
 ## Results
 
@@ -63,7 +69,7 @@ Models:
   is their run 1).
 - **9B SFT:** `eddykang06/qwen3.5-9b-pear-libero-sft` @ `82a14d6a`.
 - **9B SFT + OPD:** `eddykang06/qwen3.5-9b-pear-libero-opd` @ `1c4f73cd` (`step-100`).
-- **9B compressed SFT:** `jenniepan/qwen3.5-9b-pear-libero-sft-first2-r2` @ `ded568c4`.
+- **9B compressed SFT:** `eddykang06/qwen3.5-9b-pear-libero-sft-compressed` @ `11325e2a`.
 
 Of the 400 LIBERO episodes, 320 use initial states in the OPD training pool, as PEAR itself trains and evaluates on
 the same episodes.
