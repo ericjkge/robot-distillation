@@ -1,4 +1,4 @@
-"""The episodes of a PEAR episode file (LIBERO, LIBERO-Pro, LIBERO-Plus) that an evaluation still has to run: one
+"""The episodes of a PEAR episode file (LIBERO, LIBERO-Pro) that an evaluation still has to run: one
 shard of them (every n-th), less those already recorded under the run's directory (any val_dumps/*.jsonl below
 it), so that a set splits across jobs and an interrupted job resumes rather than reruns. Prints an episode file of
 one entry per episode, nothing when every episode is done.

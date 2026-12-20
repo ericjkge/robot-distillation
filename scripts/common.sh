@@ -35,7 +35,7 @@ merge_args() {
 
 # pear_args: fills RUN_ARGS, to which a step adds its own, with what a run on a LIBERO family needs: the episodes, the model's arguments (from
 # MODEL_FILE), the rollout replicas and the Ray workers' environment. Reads GPU, RUN, ROLLOUT_NNODES, MODEL_FILE, MODEL
-# and the optional BENCH (libero | libero_plus | libero_pro), EPISODES, VAL_EPISODES, MAX_PROMPT, MAX_RESPONSE.
+# and the optional BENCH (libero | libero_pro), EPISODES, VAL_EPISODES, MAX_PROMPT, MAX_RESPONSE.
 pear_args() {
   GPU=${GPU:-generic}  # h100 | gb300: PEAR's own recipes; otherwise a profile of configs/hardware
   RUN=$(readlink -m "${RUN:?the run directory}")
@@ -101,9 +101,6 @@ pear_args() {
     "$env_var.LIBERO_PYTHON=$WORK_DIR/envs/$BENCH/bin/python"
     "$env_var.LIBERO_MESA_DIR=$WORK_DIR/envs/mesa"
   )
-  if [ "$BENCH" = libero_plus ]; then
-    RUN_ARGS+=("$env_var.MAGICK_HOME='$WORK_DIR/envs/imagemagick'")  # LIBERO-Plus's motion blur
-  fi
 }
 
 # pear_exec <step> [user overrides...]: runs the step's entry point (opd.<step>) on the Ray cluster with its overlay

@@ -115,7 +115,6 @@ def test_user_overrides_replace_the_hardware_profile(run_step):
     [
         ("libero", ROOT / "configs" / "episodes" / "libero_every5.json"),
         ("libero_pro", ROOT / "configs" / "episodes" / "libero_pro_every20.json"),
-        ("libero_plus", ROOT / "configs" / "episodes" / "libero_plus_every20.json"),
     ],
 )
 def test_benchmarks_use_their_own_episodes_tools_and_simulator(run_step, bench, episodes, tmp_path):
@@ -125,7 +124,7 @@ def test_benchmarks_use_their_own_episodes_tools_and_simulator(run_step, bench, 
     assert value(args, "actor_rollout_ref.rollout.multi_turn.tool_config_path") == str(configs / "tool_config.yaml")
     env = "ray_kwargs.ray_init.runtime_env.env_vars"
     assert value(args, f"{env}.LIBERO_PYTHON") == str(tmp_path / "work" / "envs" / bench / "bin" / "python")
-    assert (f"{env}.MAGICK_HOME" in map(key, args)) == (bench == "libero_plus")
+    assert f"{env}.MAGICK_HOME" not in map(key, args)
 
 
 @pytest.mark.parametrize("step", STEPS)

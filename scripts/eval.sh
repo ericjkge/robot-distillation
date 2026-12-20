@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Step 4: evaluates a model with PEAR's protocol on a benchmark's fixed subset, the same for every model (README):
 # accuracy on LIBERO (configs/episodes/libero_every5.json, 400 of 2,000), generalization on LIBERO-Pro
-# (libero_pro_every20.json, 480 of 10,000) and LIBERO-Plus (libero_plus_every20.json, 503 of 10,030); with SPEED=1,
+# (libero_pro_every20.json, 480 of 10,000); with SPEED=1,
 # speed on LIBERO (libero_speed80.json, 80: every task at initial states 0 and 25), one episode at a time per replica
 # on the model's own tensor parallelism (its file's SPEED_TP), PEAR's agent loop timed (src/opd/speed.py).
 # EPISODES=<file> evaluates another, e.g. PEAR's full set or a shard (python -m opd.episodes).
 #   MODEL_FILE=configs/models/<model>.sh MODEL=<model dir> RUN=<run dir> [CKPT_STEP=<checkpoint step>] \
-#     [BENCH=libero|libero_plus|libero_pro] [SPEED=1] [THINK_CAP=<tokens>] bash scripts/run.sh scripts/eval.sh [overrides]
+#     [BENCH=libero|libero_pro] [SPEED=1] [THINK_CAP=<tokens>] bash scripts/run.sh scripts/eval.sh [overrides]
 # The teacher's effort is an override: +data.apply_chat_template_kwargs.reasoning_effort=xhigh (or low).
 source "$(dirname "$0")/common.sh"
 
@@ -21,8 +21,7 @@ fi
 case ${BENCH:-libero} in
   libero) EPISODES=${EPISODES:-$ROOT/configs/episodes/libero_every5.json} ;;
   libero_pro) EPISODES=${EPISODES:-$ROOT/configs/episodes/libero_pro_every20.json} ;;
-  libero_plus) EPISODES=${EPISODES:-$ROOT/configs/episodes/libero_plus_every20.json} ;;
-  *) echo "BENCH=$BENCH: libero, libero_pro or libero_plus" >&2 && exit 1 ;;
+  *) echo "BENCH=$BENCH: libero or libero_pro" >&2 && exit 1 ;;
 esac
 
 pear_args

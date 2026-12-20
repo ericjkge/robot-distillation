@@ -4,8 +4,7 @@ and the main plots.
     python -m opd.report summary <run dir> --episodes <episode file> [--vs <run dir>] --tokenizer <model dir>
         writes <run dir>/episodes.jsonl (one row per episode) and prints one JSON line: the success rate (PEAR's mean
         over the episodes) with its binomial SE, per suite, perturbation or category, and the mean time and tokens per
-        episode; with --vs, the difference in success rate from another run in SEs. For LIBERO-Plus, also the full
-        suite's success rate estimated from the subset (full_suite_rate). It refuses a run with an episode outside the
+        episode; with --vs, the difference in success rate from another run in SEs. It refuses a run with an episode outside the
         episode file and counts those of it not yet recorded (missing): report a score only when none is.
     python -m opd.report speed <run dir> --episodes <episode file> [--vs <run dir>] --tokenizer <model dir>
         a speed run's report (scripts/eval.sh SPEED=1, src/opd/speed.py): writes <run dir>/speed_episodes.jsonl and
@@ -33,11 +32,10 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from opd.episodes import expand, recorded, values
+from opd.episodes import expand, recorded
 
 END = re.compile(r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,\d{3}):EPISODE_END (\{.*\})")
 THINK = re.compile(r"(?:^|<think>)(.*?)</think>", re.S)
-PLUS_ALL = Path(__file__).resolve().parents[2] / "third_party/pear/pear/envs/libero_plus/configs/all.json"
 
 
 def episodes(run_dir: Path, count_tokens) -> list[dict]:
@@ -73,24 +71,6 @@ def rate(rows: list[dict]) -> tuple[float, float]:
     return p, math.sqrt(p * (1 - p) / len(rows))
 
 
-def full_suite_rate(rows: list[dict]) -> tuple[float, float] | None:
-    """LIBERO-Plus's success rate over PEAR's 10,030 episodes, estimated from a sample of each of its 28 blocks (suite
-    x category, the rows of all.json): the blocks' rates weighted by their sizes, unbiased for a random sample within
-    each block, and its SE. None unless every block is sampled."""
-    sizes = {
-        (e["suite"][0], e["category"][0]): len(values(e["task_id"])) for e in json.loads(PLUS_ALL.read_text())["env"]
-    }
-    blocks = defaultdict(list)
-    for row in rows:
-        blocks[row["env"]["suite"], row["env"]["category"]].append(row["success"])
-    if set(blocks) != set(sizes):
-        return None
-    total = sum(sizes.values())
-    rates = {block: sum(s) / len(s) for block, s in blocks.items()}
-    p = sum(sizes[b] * rates[b] for b in blocks) / total
-    se = math.sqrt(sum((sizes[b] / total) ** 2 * rates[b] * (1 - rates[b]) / len(blocks[b]) for b in blocks))
-    return p, se
-
 
 def mean(rows: list[dict], field: str) -> float | None:
     values = [row[field] for row in rows if row[field] is not None]
@@ -110,7 +90,7 @@ def missing(name: str, rows: list[dict], episode_file: dict) -> int:
 
 def summary(name: str, rows: list[dict], episode_file: dict, reference: list[dict] | None = None) -> dict:
     """The run's scores over its episode file's episodes; missing: those not yet recorded."""
-    groups = defaultdict(list)  # suite; LIBERO-Pro's perturbation, LIBERO-Plus's category
+    groups = defaultdict(list)  # suite; LIBERO-Pro's perturbation
     for row in rows:
         for field, value in row["env"].items():
             if field not in ("task_id", "trial_id"):
@@ -126,8 +106,6 @@ def summary(name: str, rows: list[dict], episode_file: dict, reference: list[dic
         **{f"mean_{field}": mean(rows, field) for field in ("seconds", "tokens", "reasoning_tokens")},
         "end_reasons": dict(Counter(row["end_reason"] for row in rows)),
     }
-    if "category" in rows[0]["env"] and (estimate := full_suite_rate(rows)):
-        out["full_suite_rate"], out["full_suite_se"] = round(estimate[0], 4), round(estimate[1], 4)
     if reference:
         q, se_q = rate(reference)
         out["vs_reference_in_se"] = round((p - q) / math.hypot(se, se_q), 2) if se or se_q else None

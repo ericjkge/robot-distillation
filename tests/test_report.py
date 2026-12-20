@@ -7,7 +7,7 @@ import pytest
 from conftest import PEAR
 
 from opd.episodes import expand, remaining
-from opd.report import episodes, full_suite_rate, plot, summary
+from opd.report import episodes, plot, summary
 
 ENVS = PEAR / "pear" / "envs"
 
@@ -16,7 +16,6 @@ def test_expand_counts_pears_sets():
     sizes = {
         "libero/configs/libero_all.json": 2000,
         "libero_pro/configs/all.json": 10000,
-        "libero_plus/configs/all.json": 10030,
     }
     for path, size in sizes.items():
         assert len(expand(json.loads((ENVS / path).read_text())["env"])) == size
@@ -62,27 +61,6 @@ def test_report(tmp_path):
     assert result["vs_reference_in_se"] > 2
     plot(tmp_path / "plots", {"a": rows})
     assert len(list((tmp_path / "plots").glob("*.png"))) == 4
-
-
-def test_libero_plus_full_suite_rate_weights_blocks_by_their_size():
-    """Each block's rate counts by its share of PEAR's 10,030 episodes, whatever its share of the sample: on the full
-    suite it is PEAR's plain mean; on a sample, the size-weighted mean of the blocks' rates; with a block missing,
-    none."""
-    plus = json.loads(ENVS.joinpath("libero_plus/configs/all.json").read_text())
-    blank = dict.fromkeys(["end_reason", "seconds", "tokens", "reasoning_tokens"])
-    full = [{"env": e, "success": e["task_id"] % 3 == 0, **blank} for e in expand(plus["env"])]
-    result = summary("full", full, plus)
-    assert result["missing"] == 0 and result["full_suite_rate"] == result["success_rate"]
-
-    rows, expected = [], 0.0
-    for i, block in enumerate(plus["env"]):
-        sample = expand(block)[: 4 if i % 2 else 10]  # blocks sampled unevenly
-        rows += [{"env": e, "success": k < 1 + i % 4, **blank} for k, e in enumerate(sample)]
-        expected += len(expand(block)) * min(1 + i % 4, len(sample)) / len(sample) / 10030
-    p, se = full_suite_rate(rows)
-    assert p == pytest.approx(expected) and 0 < se < 0.1
-    assert summary("plus", rows, plus)["full_suite_rate"] == round(p, 4)
-    assert full_suite_rate([r for r in rows if r["env"]["category"] != "noise"]) is None
 
 
 def test_report_refuses_episodes_outside_the_episode_file():

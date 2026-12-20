@@ -6,18 +6,18 @@
 # A100 (cudaErrorNoKernelImageForDevice), while 8.0's kernels run on every 8.x GPU (A100, A6000, A40, L40S). An H100
 # (9.0) needs its own build, which adds flash-attn 3.
 # On a GPU machine it finishes with PEAR's checks of the training environment and of a LIBERO simulator.
-#   WORK_DIR=<a directory every machine sees> [CUDA_ARCH=...] [BENCHES="libero libero_plus libero_pro"] \
+#   WORK_DIR=<a directory every machine sees> [CUDA_ARCH=...] [BENCHES="libero libero_pro"] \
 #     [MODEL_FILES="configs/models/teacher.sh ..."] bash scripts/setup.sh
 source "$(dirname "$0")/common.sh"
 
 if ! nvidia-smi -L > /dev/null 2>&1; then
   : "${CUDA_ARCH:?no GPU here: set CUDA_ARCH to the compute capabilities to build for}"
 fi
-read -r -a BENCH_LIST <<< "${BENCHES:-libero libero_plus libero_pro}"
+read -r -a BENCH_LIST <<< "${BENCHES:-libero libero_pro}"
 read -r -a MODEL_LIST <<< "${MODEL_FILES:-$(echo "$ROOT"/configs/models/*.sh)}"
 
 git -C "$ROOT" submodule update --init
-# PEAR's targets, each an environment of WORK_DIR/envs (the simulators bring Mesa, LIBERO-Plus ImageMagick)
+# PEAR's targets, each an environment of WORK_DIR/envs (the simulators bring Mesa)
 for target in "${BENCH_LIST[@]}" numactl verl; do
   # PEAR's own check of its verl checkout sees this repository's patches as a change; scripts/verl.sh checks both
   VERL_CHANGE_IN_PROGRESS=1 bash "$PEAR/scripts/install.sh" "$target"
