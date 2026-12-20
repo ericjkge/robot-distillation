@@ -3,9 +3,9 @@ and the main plots.
 
     python -m opd.report summary <run dir> --episodes <episode file> [--vs <run dir>] --tokenizer <model dir>
         writes <run dir>/episodes.jsonl (one row per episode) and prints one JSON line: the success rate (PEAR's mean
-        over the episodes) with its binomial SE, per suite, perturbation or category, and the mean time and tokens per
-        episode; with --vs, the difference in success rate from another run in SEs. It refuses a run with an episode outside the
-        episode file and counts those of it not yet recorded (missing): report a score only when none is.
+        over the episodes) with its binomial SE, per suite or perturbation, and the mean time and tokens per episode;
+        with --vs, the difference in success rate from another run in SEs. It refuses a run with an episode outside
+        the episode file and counts those of it not yet recorded (missing): report a score only when none is.
     python -m opd.report speed <run dir> --episodes <episode file> [--vs <run dir>] --tokenizer <model dir>
         a speed run's report (scripts/eval.sh SPEED=1, src/opd/speed.py): writes <run dir>/speed_episodes.jsonl and
         prints one JSON line: success, end reasons, tokens, seconds, rounds and reasoning tokens per episode (mean,
@@ -69,7 +69,6 @@ def rate(rows: list[dict]) -> tuple[float, float]:
     """PEAR's success rate (pear/eval/embodied.py: the mean over the episodes) and its binomial SE."""
     p = sum(row["success"] for row in rows) / len(rows)
     return p, math.sqrt(p * (1 - p) / len(rows))
-
 
 
 def mean(rows: list[dict], field: str) -> float | None:
