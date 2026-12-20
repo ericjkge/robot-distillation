@@ -1,7 +1,7 @@
 # On-Policy Distillation for Robot-Use Agents
 
 [Project page](https://eddykang.com/robot-distillation/) ·
-[Released 9B OPD checkpoint](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-opd/tree/step-100)
+[9B OPD checkpoint](https://huggingface.co/eddykang06/qwen3.5-9b-pear-libero-opd/tree/step-100)
 
 [PEAR](https://arxiv.org/abs/2611.18562) trains a 27B reasoning model to control a robot directly. It reasons
 before every action, which makes it slow, yet reasoning less sharply reduces its success (74.4% to 21.9% on LIBERO
@@ -10,16 +10,12 @@ distillation (OPD). With a 16,384-token cap on reasoning per turn, the student k
 rate and takes less time per episode than the teacher.
 
 - **Teacher:** [Qwen3.8-27B-PEAR-LIBERO_only](https://huggingface.co/mit-han-lab/Qwen3.8-27B-PEAR-LIBERO_only).
-- **Student:** [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B). The code also supports
-  [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) and LIBERO-Plus.
-- **Released:** the teacher's [LIBERO rollouts](https://huggingface.co/datasets/eddykang06/qwen3.8-27b-pear-libero-rollouts)
-  and the [model collection](https://huggingface.co/collections/eddykang06/robot-distillation-6b072adc11798b1c0c17c36c).
+- **Student:** [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B).
 
 ## Results
 
 Success rate on [400 LIBERO episodes](configs/episodes/libero_every5.json) and mean time per episode on a separate
-[80-episode timing set](configs/episodes/libero_speed80.json) (H200 GPUs, one episode at a time per inference
-replica, prefix caching on, no speculative decoding; [timing settings](scripts/cannon/settings/speed-h200.env)).
+[80-episode timing set](configs/episodes/libero_speed80.json) (H200 GPUs).
 
 | Model | Success (%) | Time, successful episodes (min) | Time, all episodes (min) |
 | --- | ---: | ---: | ---: |
@@ -149,27 +145,16 @@ as input to `opd.select_episodes` or start OPD from the released
 
 ## Evaluation
 
-Every model runs PEAR's protocol (one rollout per episode, xhigh effort, a 256,000-token budget, and temperature 1)
-on the same fixed episodes:
-
-| Evaluation | Settings | Episodes |
-| --- | --- | --- |
-| LIBERO success | `BENCH=libero` | [400 of 2,000](configs/episodes/libero_every5.json): every task at initial states 0, 5, …, 45 |
-| LIBERO-Pro | `BENCH=libero_pro` | [480](configs/episodes/libero_pro_every20.json): every task at initial states 0, 20, and 40, under four perturbations |
-| Time per episode | `SPEED=1` | [80 of 2,000](configs/episodes/libero_speed80.json): every task at initial states 0 and 25 |
-
-For example, the step-100 OPD checkpoint with the thinking cap on LIBERO (`THINK_CAP` off for no cap):
+Every model runs the same fixed episodes: [400 on LIBERO](configs/episodes/libero_every5.json) (`BENCH=libero`),
+[480 on LIBERO-Pro](configs/episodes/libero_pro_every20.json) (`BENCH=libero_pro`), and
+[80 for time](configs/episodes/libero_speed80.json) (`SPEED=1`). For example, OPD with the thinking cap on LIBERO:
 
 ```bash
 BENCH=libero THINK_CAP=16384 MODEL_FILE=configs/models/qwen3_5_9b.sh MODEL="$MODEL" RUN="$RUN" \
   bash scripts/run.sh scripts/eval.sh +data.apply_chat_template_kwargs.reasoning_effort=xhigh
 PYTHONPATH="$PWD/src" "$WORK_DIR/envs/verl/bin/python" -m opd.report summary "$RUN" \
-  --episodes configs/episodes/libero_every5.json --tokenizer "$MODEL"   # add --vs <run> to compare two models
+  --episodes configs/episodes/libero_every5.json --tokenizer "$MODEL"
 ```
-
-`MODEL` is a local copy of `eddykang06/qwen3.5-9b-pear-libero-opd` at revision `step-100`, plus the teacher's
-`chat_template.jinja`. Per-episode records go to `$RUN/val_dumps/`. Time runs used the H200
-[timing settings](scripts/cannon/settings/speed-h200.env) and are reported with `opd.report speed`.
 
 ## Acknowledgments
 
